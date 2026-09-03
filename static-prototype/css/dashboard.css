@@ -1,0 +1,205 @@
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dashboard-container {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* 6 Top Metric Cards */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  text-align: left;
+}
+
+.metric-num {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.metric-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.border-open { border-top: 3px solid var(--status-open); }
+.border-progress { border-top: 3px solid var(--status-progress); }
+.border-review { border-top: 3px solid var(--status-review); }
+.border-resolved { border-top: 3px solid var(--status-resolved); }
+.border-critical { border-top: 3px solid var(--priority-critical); }
+
+.text-open { color: var(--status-open); }
+.text-progress { color: var(--status-progress); }
+.text-review { color: var(--status-review); }
+.text-resolved { color: var(--status-resolved); }
+.text-critical { color: var(--priority-critical); }
+
+/* Split Section */
+.dashboard-split {
+  display: grid;
+  grid-template-columns: 1.6fr 1.2fr;
+  gap: 20px;
+}
+
+.panel-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.panel-header h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.live-tag {
+  color: #10b981;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+/* Recent Issues Rows */
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recent-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f8fafc;
+}
+
+.recent-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.issue-link {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.issue-link:hover {
+  color: var(--primary);
+}
+
+.recent-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-open-pill { color: var(--status-open); }
+.status-progress-pill { color: var(--status-progress); }
+.status-review-pill { color: var(--status-review); }
+.status-resolved-pill { color: var(--status-resolved); }
+
+/* Activity Stream */
+.activity-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.activity-row {
+  display: flex;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.time-ago {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Workload Grid */
+.workload-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.workload-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.workload-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.role-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
+.role-admin { background: #fee2e2; color: #b91c1c; }
+.role-dev { background: #dbeafe; color: #1d4ed8; }
+.role-qa { background: #dcfce7; color: #15803d; }
+.role-pm { background: #f3e8ff; color: #7e22ce; }
+
+.workload-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}

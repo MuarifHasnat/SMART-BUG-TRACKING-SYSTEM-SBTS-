@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - BugTrack</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        BugTrack <span>Enterprise</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html" class="active">Dashboard</a></li>
+        <li><a href="kanban.html">Kanban Board</a></li>
+        <li><a href="list-view.html">List View</a></li>
+        <li><a href="sprint.html">Sprint Planning</a></li>
+        <li><a href="team.html">Team</a></li>
+        <li><a href="analytics.html">Analytics</a></li>
+        <li><a href="settings.html">Settings</a></li>
+      </ul>
+    </div>
+    <div class="user-profile">
+      <div class="avatar">HR</div>
+      <div>
+        <div style="font-size: 0.85rem; font-weight: 600;">Hasib Rahman</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">Admin</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-wrapper">
+    <!-- Top Bar -->
+    <header class="top-navbar">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <span style="font-weight: 600; font-size: 0.95rem; color: var(--text-muted);">TechCorp</span>
+        <span style="font-weight: 700; font-size: 1.1rem;">Dashboard</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="search-box">
+          <input type="text" placeholder="Search issues... ⌘K">
+        </div>
+        <button class="btn-outline">Export</button>
+        <button class="btn-primary">+ New Issue</button>
+      </div>
+    </header>
+
+    <main class="dashboard-container">
+      
+      <!-- Top Metric Counter Cards -->
+      <section class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-num">8</div>
+          <div class="metric-label">Total Issues</div>
+        </div>
+        <div class="metric-card border-open">
+          <div class="metric-num text-open">4</div>
+          <div class="metric-label">Open</div>
+        </div>
+        <div class="metric-card border-progress">
+          <div class="metric-num text-progress">1</div>
+          <div class="metric-label">In Progress</div>
+        </div>
+        <div class="metric-card border-review">
+          <div class="metric-num text-review">1</div>
+          <div class="metric-label">In Review</div>
+        </div>
+        <div class="metric-card border-resolved">
+          <div class="metric-num text-resolved">2</div>
+          <div class="metric-label">Resolved</div>
+        </div>
+        <div class="metric-card border-critical">
+          <div class="metric-num text-critical">2</div>
+          <div class="metric-label">Critical</div>
+        </div>
+      </section>
+
+      <!-- Mid Section: Recent Issues & Live Activity -->
+      <section class="dashboard-split">
+        
+        <!-- Left: Recent Issues -->
+        <div class="panel-box">
+          <div class="panel-header">
+            <h3>Recent Issues</h3>
+            <span class="text-muted">Last 7 days</span>
+          </div>
+          <div class="recent-list">
+            
+            <div class="recent-item">
+              <div class="recent-info">
+                <span class="issue-id">BUG-101</span>
+                <span class="badge badge-critical">▲▲ Critical</span>
+                <a href="issue-details.html" class="issue-link">Authentication token expires before session timeout</a>
+              </div>
+              <div class="recent-meta">
+                <span class="status-pill status-progress-pill">• In Progress</span>
+                <div class="avatar-sm">PS</div>
+              </div>
+            </div>
+
+            <div class="recent-item">
+              <div class="recent-info">
+                <span class="issue-id">BUG-104</span>
+                <span class="badge badge-high">▲ High</span>
+                <a href="issue-details.html" class="issue-link">Real-time notifications not delivered when tab is inactive</a>
+              </div>
+              <div class="recent-meta">
+                <span class="status-pill status-review-pill">• In Review</span>
+                <div class="avatar-sm">PS</div>
+              </div>
+            </div>
+
+            <div class="recent-item">
+              <div class="recent-info">
+                <span class="issue-id">BUG-106</span>
+                <span class="badge badge-critical">▲▲ Critical</span>
+                <a href="issue-details.html" class="issue-link">Role permissions not enforced on bulk status updates</a>
+              </div>
+              <div class="recent-meta">
+                <span class="status-pill status-open-pill">• Open</span>
+                <div class="avatar-sm">HR</div>
+              </div>
+            </div>
+
+            <div class="recent-item">
+              <div class="recent-info">
+                <span class="issue-id">BUG-102</span>
+                <span class="badge badge-high">▲ High</span>
+                <a href="issue-details.html" class="issue-link">Kanban board drag-and-drop broken on mobile Safari</a>
+              </div>
+              <div class="recent-meta">
+                <span class="status-pill status-open-pill">• Open</span>
+                <div class="avatar-sm">JW</div>
+              </div>
+            </div>
+
+            <div class="recent-item">
+              <div class="recent-info">
+                <span class="issue-id">BUG-105</span>
+                <span class="badge badge-medium">▲ Medium</span>
+                <a href="issue-details.html" class="issue-link">Sprint burndown chart renders incorrect velocity</a>
+              </div>
+              <div class="recent-meta">
+                <span class="status-pill status-resolved-pill">• Resolved</span>
+                <div class="avatar-sm">JW</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right: Live Activity Stream -->
+        <div class="panel-box">
+          <div class="panel-header">
+            <h3>Live Activity</h3>
+            <span class="live-tag">● Live</span>
+          </div>
+          <div class="activity-stream">
+
+            <div class="activity-row">
+              <div class="avatar-sm">PS</div>
+              <div class="activity-detail">
+                <p><strong>Priya</strong> moved <strong>BUG-101</strong>: Open → In Progress</p>
+                <span class="time-ago">2 hours ago</span>
+              </div>
+            </div>
+
+            <div class="activity-row">
+              <div class="avatar-sm">AC</div>
+              <div class="activity-detail">
+                <p><strong>Alex</strong> commented on <strong>BUG-101</strong></p>
+                <span class="time-ago">1 hour ago</span>
+              </div>
+            </div>
+
+            <div class="activity-row">
+              <div class="avatar-sm">PS</div>
+              <div class="activity-detail">
+                <p><strong>Priya</strong> submitted PR for <strong>BUG-104</strong></p>
+                <span class="time-ago">4 hours ago</span>
+              </div>
+            </div>
+
+            <div class="activity-row">
+              <div class="avatar-sm">FM</div>
+              <div class="activity-detail">
+                <p><strong>Fatima</strong> moved <strong>BUG-104</strong>: In Progress → In Review</p>
+                <span class="time-ago">3 hours ago</span>
+              </div>
+            </div>
+
+            <div class="activity-row">
+              <div class="avatar-sm">JW</div>
+              <div class="activity-detail">
+                <p><strong>James</strong> resolved <strong>BUG-105</strong></p>
+                <span class="time-ago">1 day ago</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Bottom Section: Team Workload -->
+      <section class="workload-section">
+        <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 16px;">Team Workload</h3>
+        <div class="workload-grid">
+          
+          <div class="workload-card">
+            <div class="workload-user">
+              <div class="avatar-sm">HR</div>
+              <div>
+                <strong>Hasib Rahman</strong>
+                <span class="role-badge role-admin">Admin</span>
+              </div>
+            </div>
+            <div class="workload-stats">
+              <span><strong>1</strong> active</span>
+              <span class="text-muted">1 total</span>
+            </div>
+          </div>
+
+          <div class="workload-card">
+            <div class="workload-user">
+              <div class="avatar-sm">PS</div>
+              <div>
+                <strong>Priya Sharma</strong>
+                <span class="role-badge role-dev">Developer</span>
+              </div>
+            </div>
+            <div class="workload-stats">
+              <span><strong>3</strong> active</span>
+              <span class="text-muted">4 total</span>
+            </div>
+          </div>
+
+          <div class="workload-card">
+            <div class="workload-user">
+              <div class="avatar-sm">AC</div>
+              <div>
+                <strong>Alex Chen</strong>
+                <span class="role-badge role-qa">QA Tester</span>
+              </div>
+            </div>
+            <div class="workload-stats">
+              <span><strong>0</strong> active</span>
+              <span class="text-muted">0 total</span>
+            </div>
+          </div>
+
+          <div class="workload-card">
+            <div class="workload-user">
+              <div class="avatar-sm">FM</div>
+              <div>
+                <strong>Fatima Malik</strong>
+                <span class="role-badge role-pm">Project Manager</span>
+              </div>
+            </div>
+            <div class="workload-stats">
+              <span><strong>0</strong> active</span>
+              <span class="text-muted">0 total</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>
