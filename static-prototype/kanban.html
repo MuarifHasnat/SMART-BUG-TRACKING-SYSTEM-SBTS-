@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanban Board - BugTrack</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/kanban.css">
+</head>
+<body>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        BugTrack <span>Enterprise</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="kanban.html" class="active">Kanban Board</a></li>
+        <li><a href="list-view.html">List View</a></li>
+        <li><a href="sprint.html">Sprint Planning</a></li>
+        <li><a href="team.html">Team</a></li>
+        <li><a href="analytics.html">Analytics</a></li>
+        <li><a href="settings.html">Settings</a></li>
+      </ul>
+    </div>
+    <div class="user-profile">
+      <div class="avatar">HR</div>
+      <div>
+        <div style="font-size: 0.85rem; font-weight: 600;">Hasib Rahman</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">Admin</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="main-wrapper">
+    <!-- Top Bar -->
+    <header class="top-navbar">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <span style="font-weight: 600; font-size: 0.95rem; color: var(--text-muted);">TechCorp</span>
+        <span style="font-weight: 700; font-size: 1.1rem;">Kanban Board</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="search-box">
+          <input type="text" placeholder="Search issues... ⌘K">
+        </div>
+        <select class="filter-select">
+          <option>All Projects</option>
+          <option>Core Platform</option>
+          <option>Web App</option>
+        </select>
+        <button class="btn-primary">+ New Issue</button>
+      </div>
+    </header>
+
+    <!-- Kanban Board 5 Columns -->
+    <main class="kanban-container">
+      
+      <!-- Column 1: Open -->
+      <section class="kanban-col">
+        <div class="col-header">
+          <div class="col-title">
+            <span class="status-indicator open-dot"></span>
+            Open
+            <span class="count-pill">4</span>
+          </div>
+        </div>
+        <div class="card-list">
+          
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-102</span>
+              <span class="badge badge-high">▲ High</span>
+            </div>
+            <h4 class="card-title">Kanban board drag-and-drop broken on mobile Safari</h4>
+            <div class="card-tags">
+              <span class="tag">mobile</span>
+              <span class="tag">ui</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">JW</div>
+              <div class="card-metrics">
+                <span>💬 2</span>
+                <span>📎 1</span>
+                <span class="sp-badge">5</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-103</span>
+              <span class="badge badge-medium">▲ Medium</span>
+            </div>
+            <h4 class="card-title">CSV export truncates fields containing commas</h4>
+            <div class="card-tags">
+              <span class="tag">export</span>
+              <span class="tag">data</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">PS</div>
+              <div class="card-metrics">
+                <span>💬 1</span>
+                <span>📎 0</span>
+                <span class="sp-badge">3</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-106</span>
+              <span class="badge badge-critical">▲▲ Critical</span>
+            </div>
+            <h4 class="card-title">Role permissions not enforced on bulk status updates</h4>
+            <div class="card-tags">
+              <span class="tag">security</span>
+              <span class="tag">RBAC</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">HR</div>
+              <div class="card-metrics">
+                <span>💬 0</span>
+                <span>📎 0</span>
+                <span class="sp-badge">8</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-107</span>
+              <span class="badge badge-low">▼ Low</span>
+            </div>
+            <h4 class="card-title">File attachment preview fails for PDF files over 5MB</h4>
+            <div class="card-tags">
+              <span class="tag">files</span>
+              <span class="tag">preview</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">PS</div>
+              <div class="card-metrics">
+                <span>💬 4</span>
+                <span>📎 0</span>
+                <span class="sp-badge">2</span>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Column 2: In Progress -->
+      <section class="kanban-col">
+        <div class="col-header">
+          <div class="col-title">
+            <span class="status-indicator progress-dot"></span>
+            In Progress
+            <span class="count-pill">1</span>
+          </div>
+        </div>
+        <div class="card-list">
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-101</span>
+              <span class="badge badge-critical">▲▲ Critical</span>
+            </div>
+            <h4 class="card-title">Authentication token expires before session timeout</h4>
+            <div class="card-tags">
+              <span class="tag">auth</span>
+              <span class="tag">backend</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">PS</div>
+              <div class="card-metrics">
+                <span>💬 3</span>
+                <span>📎 2</span>
+                <span class="sp-badge">8</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Column 3: In Review -->
+      <section class="kanban-col">
+        <div class="col-header">
+          <div class="col-title">
+            <span class="status-indicator review-dot"></span>
+            In Review
+            <span class="count-pill">1</span>
+          </div>
+        </div>
+        <div class="card-list">
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-104</span>
+              <span class="badge badge-high">▲ High</span>
+            </div>
+            <h4 class="card-title">Real-time notifications not delivered when tab is inactive</h4>
+            <div class="card-tags">
+              <span class="tag">websocket</span>
+              <span class="tag">notifications</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">PS</div>
+              <div class="card-metrics">
+                <span>💬 2</span>
+                <span>📎 5</span>
+                <span class="sp-badge">5</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Column 4: Resolved -->
+      <section class="kanban-col">
+        <div class="col-header">
+          <div class="col-title">
+            <span class="status-indicator resolved-dot"></span>
+            Resolved
+            <span class="count-pill">1</span>
+          </div>
+        </div>
+        <div class="card-list">
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-105</span>
+              <span class="badge badge-medium">▲ Medium</span>
+            </div>
+            <h4 class="card-title">Sprint burndown chart renders incorrect velocity</h4>
+            <div class="card-tags">
+              <span class="tag">analytics</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">JW</div>
+              <div class="card-metrics">
+                <span>💬 1</span>
+                <span>📎 0</span>
+                <span class="sp-badge">3</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Column 5: Closed -->
+      <section class="kanban-col">
+        <div class="col-header">
+          <div class="col-title">
+            <span class="status-indicator closed-dot"></span>
+            Closed
+            <span class="count-pill">1</span>
+          </div>
+        </div>
+        <div class="card-list">
+          <article class="card">
+            <div class="card-top">
+              <span class="issue-id">BUG-108</span>
+              <span class="badge badge-medium">▲ Medium</span>
+            </div>
+            <h4 class="card-title">Search modal input doesn't auto-focus on shortcut</h4>
+            <div class="card-tags">
+              <span class="tag">ui</span>
+            </div>
+            <div class="card-footer">
+              <div class="avatar-sm">JW</div>
+              <div class="card-metrics">
+                <span>💬 0</span>
+                <span>📎 0</span>
+                <span class="sp-badge">1</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+</body>
+</html>

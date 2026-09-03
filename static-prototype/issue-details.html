@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUG-101 Issue Details - BugTrack</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/issue-details.css">
+</head>
+<body>
+
+  <!-- Backdrop -->
+  <div class="drawer-backdrop">
+    
+    <!-- Slide-over Drawer Panel -->
+    <div class="drawer-panel">
+      
+      <!-- Drawer Header -->
+      <div class="drawer-header">
+        <div>
+          <div class="breadcrumb">BUG-101 • Core Platform</div>
+          <h2 class="drawer-title">Authentication token expires before session timeout</h2>
+          <div class="drawer-tags">
+            <span class="tag">auth</span>
+            <span class="tag">backend</span>
+            <span class="tag">security</span>
+          </div>
+        </div>
+        <a href="kanban.html" class="close-btn">✕</a>
+      </div>
+
+      <!-- Drawer Body Layout -->
+      <div class="drawer-body">
+        
+        <!-- Left 70%: Details, Attachments & Comments -->
+        <div class="drawer-content-left">
+          
+          <div class="section-block">
+            <h4>DESCRIPTION</h4>
+            <div class="description-text">
+              <p>JWT tokens are expiring 15 minutes before the configured session timeout, causing unexpected logouts during active user sessions. This affects ~12% of daily active users.</p>
+              
+              <p><strong>**Steps to Reproduce:**</strong></p>
+              <ol>
+                <li>Log in to the application</li>
+                <li>Remain active for 45 minutes</li>
+                <li>Observe unexpected session termination</li>
+              </ol>
+
+              <p><strong>**Expected:**</strong> Session should persist for the full 60-minute configured timeout</p>
+              <p><strong>**Actual:**</strong> Session terminates at 45 minutes</p>
+            </div>
+          </div>
+
+          <!-- Attachments Section (Cloudinary Mock) -->
+          <div class="section-block">
+            <h4>ATTACHMENTS (3)</h4>
+            <div class="attachment-list">
+              <div class="attachment-chip">📎 attachment-1.png</div>
+              <div class="attachment-chip">📎 attachment-2.pdf</div>
+              <div class="attachment-chip">📎 attachment-3.log</div>
+            </div>
+          </div>
+
+          <!-- Linked PRs -->
+          <div class="section-block">
+            <h4>LINKED PULL REQUESTS</h4>
+            <div class="pr-list">
+              <span class="pr-tag">⑂ #PR-448 • Merged</span>
+              <span class="pr-tag">⑂ #PR-451 • Merged</span>
+            </div>
+          </div>
+
+          <!-- Activity / Comments Thread -->
+          <div class="section-block">
+            <h4>ACTIVITY (2)</h4>
+            <div class="comment-thread">
+              
+              <div class="comment-item">
+                <div class="avatar-sm">PS</div>
+                <div class="comment-content">
+                  <div class="comment-author">
+                    <strong>Priya Sharma</strong> <span class="role-badge role-dev">Developer</span>
+                    <span class="comment-time">2 hours ago</span>
+                  </div>
+                  <p>Traced the issue to the token refresh middleware. The refresh threshold is set to 15 min instead of 5 min in production config.</p>
+                </div>
+              </div>
+
+              <div class="comment-item">
+                <div class="avatar-sm">AC</div>
+                <div class="comment-content">
+                  <div class="comment-author">
+                    <strong>Alex Chen</strong> <span class="role-badge role-qa">QA Tester</span>
+                    <span class="comment-time">1 hour ago</span>
+                  </div>
+                  <p>Confirmed reproduction on staging. Affects Safari and Chrome both.</p>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Comment Input Box -->
+            <div class="comment-box">
+              <div class="avatar-sm">HR</div>
+              <div class="input-wrapper">
+                <textarea placeholder="Add a comment... (supports Markdown)"></textarea>
+                <div style="margin-top: 8px;">
+                  <button class="btn-primary">Comment</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Right 30%: Metadata Attributes -->
+        <div class="drawer-content-right">
+          
+          <div class="meta-field">
+            <label>STATUS</label>
+            <select class="meta-select select-progress">
+              <option>In Progress</option>
+              <option>Open</option>
+              <option>In Review</option>
+              <option>Resolved</option>
+            </select>
+          </div>
+
+          <div class="meta-field">
+            <label>PRIORITY</label>
+            <div class="badge badge-critical" style="font-size: 0.85rem; padding: 4px 10px;">▲▲ Critical</div>
+          </div>
+
+          <div class="meta-field">
+            <label>ASSIGNEE</label>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+              <div class="avatar-sm">PS</div>
+              <div>
+                <div style="font-size: 0.85rem; font-weight: 600;">Priya Sharma</div>
+                <span class="role-badge role-dev">Developer</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="meta-field">
+            <label>REPORTER</label>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+              <div class="avatar-sm">FM</div>
+              <div style="font-size: 0.85rem; font-weight: 600;">Fatima Malik</div>
+            </div>
+          </div>
+
+          <div class="meta-field">
+            <label>STORY POINTS</label>
+            <span class="sp-box">8</span>
+          </div>
+
+          <div class="meta-field">
+            <label>CREATED</label>
+            <span class="meta-date">2026-08-18</span>
+          </div>
+
+          <div class="meta-field">
+            <label>UPDATED</label>
+            <span class="meta-date">2026-08-21</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
