@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>List View - BugTrack</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/list-view.css">
+</head>
+<body>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        BugTrack <span>Enterprise</span>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="kanban.html">Kanban Board</a></li>
+        <li><a href="list-view.html" class="active">List View</a></li>
+        <li><a href="sprint.html">Sprint Planning</a></li>
+        <li><a href="team.html">Team</a></li>
+        <li><a href="analytics.html">Analytics</a></li>
+        <li><a href="settings.html">Settings</a></li>
+      </ul>
+    </div>
+    <div class="user-profile">
+      <div class="avatar">HR</div>
+      <div>
+        <div style="font-size: 0.85rem; font-weight: 600;">Hasib Rahman</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">Admin</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="main-wrapper">
+    <!-- Top Bar -->
+    <header class="top-navbar">
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <span style="font-weight: 600; font-size: 0.95rem; color: var(--text-muted);">TechCorp</span>
+        <span style="font-weight: 700; font-size: 1.1rem;">List View</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="search-box">
+          <input type="text" placeholder="Search issues... ⌘K">
+        </div>
+        <button class="btn-outline">Export</button>
+        <button class="btn-primary">+ New Issue</button>
+      </div>
+    </header>
+
+    <main class="list-container">
+      <section class="list-toolbar">
+        <div>
+          <h1>All Issues</h1>
+          <p>Track, sort, and triage every reported bug from one compact queue.</p>
+        </div>
+        <div class="view-actions">
+          <a href="kanban.html" class="btn-outline">Board</a>
+          <a href="list-view.html" class="btn-primary">List</a>
+        </div>
+      </section>
+
+      <section class="summary-strip">
+        <div class="summary-item">
+          <span class="summary-count">8</span>
+          <span class="summary-label">Total</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-count text-open">4</span>
+          <span class="summary-label">Open</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-count text-progress">1</span>
+          <span class="summary-label">In Progress</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-count text-review">1</span>
+          <span class="summary-label">Review</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-count text-resolved">2</span>
+          <span class="summary-label">Done</span>
+        </div>
+      </section>
+
+      <section class="filter-bar">
+        <select class="filter-select">
+          <option>All Statuses</option>
+          <option>Open</option>
+          <option>In Progress</option>
+          <option>In Review</option>
+          <option>Resolved</option>
+          <option>Closed</option>
+        </select>
+        <select class="filter-select">
+          <option>All Priorities</option>
+          <option>Critical</option>
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option>
+        </select>
+        <select class="filter-select">
+          <option>All Assignees</option>
+          <option>Hasib Rahman</option>
+          <option>Priya Sharma</option>
+          <option>James Wilson</option>
+        </select>
+        <button class="btn-outline">Clear Filters</button>
+      </section>
+
+      <section class="issue-table-panel">
+        <div class="table-header">
+          <span>Issue</span>
+          <span>Priority</span>
+          <span>Status</span>
+          <span>Assignee</span>
+          <span>Updated</span>
+          <span>SP</span>
+          <span></span>
+        </div>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-101</span>
+            <strong>Authentication token expires before session timeout</strong>
+            <div class="row-tags">
+              <span class="tag">auth</span>
+              <span class="tag">backend</span>
+            </div>
+          </div>
+          <span class="badge badge-critical">▲▲ Critical</span>
+          <span class="status-chip status-progress-chip">In Progress</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">PS</div>
+            <span>Priya Sharma</span>
+          </div>
+          <span class="muted-cell">2h ago</span>
+          <span class="sp-badge">8</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-102</span>
+            <strong>Kanban board drag-and-drop broken on mobile Safari</strong>
+            <div class="row-tags">
+              <span class="tag">mobile</span>
+              <span class="tag">ui</span>
+            </div>
+          </div>
+          <span class="badge badge-high">▲ High</span>
+          <span class="status-chip status-open-chip">Open</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">JW</div>
+            <span>James Wilson</span>
+          </div>
+          <span class="muted-cell">5h ago</span>
+          <span class="sp-badge">5</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-103</span>
+            <strong>CSV export truncates fields containing commas</strong>
+            <div class="row-tags">
+              <span class="tag">export</span>
+              <span class="tag">data</span>
+            </div>
+          </div>
+          <span class="badge badge-medium">▲ Medium</span>
+          <span class="status-chip status-open-chip">Open</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">PS</div>
+            <span>Priya Sharma</span>
+          </div>
+          <span class="muted-cell">1d ago</span>
+          <span class="sp-badge">3</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-104</span>
+            <strong>Real-time notifications not delivered when tab is inactive</strong>
+            <div class="row-tags">
+              <span class="tag">websocket</span>
+              <span class="tag">notifications</span>
+            </div>
+          </div>
+          <span class="badge badge-high">▲ High</span>
+          <span class="status-chip status-review-chip">In Review</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">PS</div>
+            <span>Priya Sharma</span>
+          </div>
+          <span class="muted-cell">3h ago</span>
+          <span class="sp-badge">5</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-105</span>
+            <strong>Sprint burndown chart renders incorrect velocity</strong>
+            <div class="row-tags">
+              <span class="tag">analytics</span>
+            </div>
+          </div>
+          <span class="badge badge-medium">▲ Medium</span>
+          <span class="status-chip status-resolved-chip">Resolved</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">JW</div>
+            <span>James Wilson</span>
+          </div>
+          <span class="muted-cell">1d ago</span>
+          <span class="sp-badge">3</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-106</span>
+            <strong>Role permissions not enforced on bulk status updates</strong>
+            <div class="row-tags">
+              <span class="tag">security</span>
+              <span class="tag">RBAC</span>
+            </div>
+          </div>
+          <span class="badge badge-critical">▲▲ Critical</span>
+          <span class="status-chip status-open-chip">Open</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">HR</div>
+            <span>Hasib Rahman</span>
+          </div>
+          <span class="muted-cell">2d ago</span>
+          <span class="sp-badge">8</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-107</span>
+            <strong>File attachment preview fails for PDF files over 5MB</strong>
+            <div class="row-tags">
+              <span class="tag">files</span>
+              <span class="tag">preview</span>
+            </div>
+          </div>
+          <span class="badge badge-low">▼ Low</span>
+          <span class="status-chip status-open-chip">Open</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">PS</div>
+            <span>Priya Sharma</span>
+          </div>
+          <span class="muted-cell">4d ago</span>
+          <span class="sp-badge">2</span>
+          <span class="row-action">View</span>
+        </a>
+
+        <a href="issue-details.html" class="issue-row">
+          <div class="issue-main">
+            <span class="issue-id">BUG-108</span>
+            <strong>Search modal input doesn't auto-focus on shortcut</strong>
+            <div class="row-tags">
+              <span class="tag">ui</span>
+            </div>
+          </div>
+          <span class="badge badge-medium">▲ Medium</span>
+          <span class="status-chip status-closed-chip">Closed</span>
+          <div class="assignee-cell">
+            <div class="avatar-sm">JW</div>
+            <span>James Wilson</span>
+          </div>
+          <span class="muted-cell">1w ago</span>
+          <span class="sp-badge">1</span>
+          <span class="row-action">View</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+</body>
+</html>
