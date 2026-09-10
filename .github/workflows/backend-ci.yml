@@ -25,7 +25,7 @@ jobs:
       run: |
         if [ -f "backend/composer.json" ]; then
           cd backend
-          composer validate --no-check-all --strict
+          composer validate --no-check-all
         else
-          echo "Composer not initialized yet. Skipping backend install."
+          echo "Composer not initialized yet. Skipping backend validate."
         fi

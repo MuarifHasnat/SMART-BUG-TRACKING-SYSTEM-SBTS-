@@ -2,6 +2,7 @@
     "name": "sbts/backend",
     "description": "Smart Bug Tracking System Backend",
     "type": "project",
+    "license": "MIT",
     "require": {
         "laravel/framework": "^12.69"
     },
