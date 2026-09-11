@@ -1,21 +1,22 @@
 import React from 'react';
 
+const PRIORITY_STYLES = {
+  CRITICAL: 'bg-red-50 text-red-700 border-red-200',
+  HIGH: 'bg-amber-50 text-amber-700 border-amber-200',
+  MEDIUM: 'bg-blue-50 text-blue-700 border-blue-200',
+  LOW: 'bg-slate-50 text-slate-600 border-slate-200',
+};
+
 export const KanbanCard = ({ issue, onSelect }) => {
   const handleDragStart = (e) => {
-    e.dataTransfer.setData('application/json', JSON.stringify({
-      id: issue.id,
-      sourceStatus: issue.status,
-    }));
+    e.dataTransfer.setData(
+      'text/plain',
+      JSON.stringify({
+        id: issue.id,
+        fromStatus: issue.status,
+      })
+    );
     e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const getPriorityStyle = (priority) => {
-    switch (priority) {
-      case 'CRITICAL': return 'bg-red-100 text-red-700 border-red-200';
-      case 'HIGH': return 'bg-orange-100 text-orange-700 border-orange-200';
-      case 'MEDIUM': return 'bg-blue-100 text-blue-700 border-blue-200';
-      default: return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
   };
 
   return (
@@ -23,17 +24,27 @@ export const KanbanCard = ({ issue, onSelect }) => {
       draggable
       onDragStart={handleDragStart}
       onClick={() => onSelect && onSelect(issue)}
-      className="p-4 bg-white border border-gray-200 rounded-xl shadow-sm cursor-grab active:cursor-grabbing hover:shadow-md hover:border-blue-400 transition select-none"
+      className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing transition-all select-none group"
     >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-bold text-blue-600">ISSUE-{issue.id}</span>
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getPriorityStyle(issue.priority)}`}>
-          {issue.priority}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-semibold text-blue-600 group-hover:underline">
+          {issue.key || `ISSUE-${issue.id}`}
+        </span>
+        <span
+          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+            PRIORITY_STYLES[issue.priority] || PRIORITY_STYLES.LOW
+          }`}
+        >
+          {issue.priority || 'LOW'}
         </span>
       </div>
-      <h4 className="text-sm font-medium text-gray-800 leading-snug">{issue.title}</h4>
-      <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
-        <span>{issue.assignee?.name || 'Unassigned'}</span>
+
+      <h3 className="text-sm font-semibold text-slate-800 line-clamp-2 mb-3">
+        {issue.title}
+      </h3>
+
+      <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+        <span>{issue.assignee?.name || issue.assignee || 'Unassigned'}</span>
       </div>
     </div>
   );
