@@ -24,6 +24,7 @@ jobs:
         if [ -f "frontend/package.json" ]; then
           cd frontend
           npm install
+          chmod -R +x node_modules/.bin
           npm run build --if-present
         else
           echo "Frontend package.json not initialized yet. Skipping npm build."
