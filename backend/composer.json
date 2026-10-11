@@ -12,5 +12,8 @@
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }
+    },
+    "require-dev": {
+        "laravel/tinker": "^3.0"
     }
 }
