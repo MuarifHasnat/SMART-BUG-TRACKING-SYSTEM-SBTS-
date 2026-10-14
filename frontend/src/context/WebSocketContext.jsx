@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getToken } from '../services/api';
 
 const WebSocketContext = createContext(null);
 
@@ -6,25 +7,35 @@ export const WebSocketProvider = ({ children }) => {
   const [echo, setEcho] = useState(null);
 
   useEffect(() => {
-    // Only connect if Reverb/Pusher key exists
-    if (!import.meta.env.VITE_REVERB_APP_KEY) {
-      return;
-    }
-
-    import('laravel-echo').then(({ default: Echo }) => {
-      import('pusher-js').then(({ default: Pusher }) => {
-        window.Pusher = Pusher;
-        const echoInstance = new Echo({
-          broadcaster: 'reverb',
-          key: import.meta.env.VITE_REVERB_APP_KEY,
-          wsHost: window.location.hostname,
-          wsPort: 8080,
-          forceTLS: false,
-          enabledTransports: ['ws', 'wss'],
-        });
-        setEcho(echoInstance);
+    if (!import.meta.env.VITE_REVERB_APP_KEY) return undefined;
+    let disposed = false;
+    let instance = null;
+    const connect = async () => {
+      const [{ default: Echo }, { default: Pusher }] = await Promise.all([import('laravel-echo'), import('pusher-js')]);
+      if (disposed) return;
+      instance?.disconnect();
+      window.Pusher = Pusher;
+      instance = new Echo({
+        broadcaster: 'reverb',
+        key: import.meta.env.VITE_REVERB_APP_KEY,
+        wsHost: import.meta.env.VITE_REVERB_HOST || window.location.hostname,
+        wsPort: Number(import.meta.env.VITE_REVERB_PORT || 8080),
+        wssPort: Number(import.meta.env.VITE_REVERB_PORT || 443),
+        forceTLS: (import.meta.env.VITE_REVERB_SCHEME || 'http') === 'https',
+        enabledTransports: ['ws', 'wss'],
+        authEndpoint: '/api/broadcasting/auth',
+        auth: { headers: { Authorization: `Bearer ${getToken() || ''}`, Accept: 'application/json' } },
       });
-    });
+      setEcho(instance);
+    };
+    const onAuthChange = () => { connect(); };
+    window.addEventListener('sbts:auth-change', onAuthChange);
+    connect();
+    return () => {
+      disposed = true;
+      window.removeEventListener('sbts:auth-change', onAuthChange);
+      instance?.disconnect();
+    };
   }, []);
 
   return (

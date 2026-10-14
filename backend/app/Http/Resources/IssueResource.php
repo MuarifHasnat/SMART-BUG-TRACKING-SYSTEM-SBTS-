@@ -23,7 +23,13 @@ class IssueResource extends JsonResource
                 'name' => $this->assignee->name,
                 'email' => $this->assignee->email,
             ] : null,
+            'reporter' => $this->reporter ? [
+                'id' => $this->reporter->id,
+                'name' => $this->reporter->name,
+                'role' => $this->reporter->role,
+            ] : null,
             'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

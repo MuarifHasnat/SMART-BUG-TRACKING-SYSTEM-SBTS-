@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useWebSocket } from '../context/WebSocketContext';
+import { api } from '../services/api';
 
 const DEFAULT_COLUMNS = {
   OPEN: [],
@@ -24,8 +25,7 @@ export const useKanban = (projectId = 1) => {
   useEffect(() => {
     const fetchIssues = async () => {
       try {
-        const res = await fetch(`/api/issues?project_id=${projectId}`);
-        const result = await res.json();
+        const result = await api(`/issues?project_id=${projectId}`);
 
         // Fresh columns clone
         const grouped = {
@@ -129,7 +129,7 @@ export const useKanban = (projectId = 1) => {
 
     // Backend sync
     try {
-      await fetch(`/api/issues/${issueId}/status`, {
+      await api(`/issues/${issueId}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -167,12 +167,8 @@ export const useKanban = (projectId = 1) => {
 
     // Post to backend
     try {
-      const res = await fetch('/api/issues', {
+      const savedData = await api('/issues', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
         body: JSON.stringify({
           project_id: projectId,
           ...issueData,
@@ -180,14 +176,11 @@ export const useKanban = (projectId = 1) => {
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to persist issue');
-      const savedData = await res.json();
-
       // Update with server ID if returned
-      if (savedData?.id) {
+      if (savedData?.data?.id) {
         setColumns((prev) => ({
           ...prev,
-          OPEN: prev.OPEN.map((item) => (item.id === tempId ? { ...item, id: savedData.id } : item)),
+          OPEN: prev.OPEN.map((item) => (item.id === tempId ? { ...savedData.data, status: 'OPEN' } : item)),
         }));
       }
     } catch (err) {
@@ -195,5 +188,16 @@ export const useKanban = (projectId = 1) => {
     }
   };
 
-  return { columns, loading, moveIssue, createIssue };
+  const updateIssue = (updatedIssue) => {
+    setColumns((previous) => {
+      const next = Object.fromEntries(Object.entries(previous).map(([status, items]) => [status, items.filter((item) => item.id !== updatedIssue.id)]));
+      const status = normalizeStatus(updatedIssue.status);
+      if (!next[status]) next[status] = [];
+      const position = Math.min(updatedIssue.order_index ?? next[status].length, next[status].length);
+      next[status].splice(position, 0, { ...updatedIssue, status });
+      return next;
+    });
+  };
+
+  return { columns, loading, moveIssue, createIssue, updateIssue };
 };

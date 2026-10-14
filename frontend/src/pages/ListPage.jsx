@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { IssueTable } from '../components/issues/IssueTable';
+import { api } from '../services/api';
+import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
+import WorkspaceHeader from '../components/common/WorkspaceHeader';
 
 export default function ListPage() {
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedIssue, setSelectedIssue] = useState(null);
 
   useEffect(() => {
-    fetch('/api/issues?project_id=1')
-      .then((res) => res.json())
+    api('/issues?project_id=1')
       .then((res) => setIssues(res.data || []))
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
@@ -15,18 +18,14 @@ export default function ListPage() {
 
   return (
     <div className="p-8 bg-slate-50 min-h-screen">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Issues List</h1>
-          <p className="text-xs text-gray-500">Tabular sprint backlog & filter views</p>
-        </div>
-      </div>
+      <WorkspaceHeader title="Issues List" subtitle="Tabular sprint backlog & filter views" />
 
       {loading ? (
         <div className="text-gray-500 text-sm">Loading issues...</div>
       ) : (
-        <IssueTable issues={issues} />
+        <IssueTable issues={issues} onSelectIssue={setSelectedIssue} />
       )}
+      {selectedIssue && <IssueDetailsDrawer issue={selectedIssue} onClose={() => setSelectedIssue(null)} onUpdated={(updated) => { setIssues((current) => current.map((issue) => issue.id === updated.id ? updated : issue)); setSelectedIssue(updated); }} />}
     </div>
   );
 }

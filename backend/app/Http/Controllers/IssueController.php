@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\IssueMovedEvent;
+use App\Enums\IssueStatus;
 use App\Http\Requests\StoreIssueRequest;
 use App\Http\Requests\UpdateIssueStatusRequest;
 use App\Http\Resources\IssueResource;
@@ -10,6 +11,7 @@ use App\Models\Issue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Enum;
 
 class IssueController extends Controller
 {
@@ -37,7 +39,7 @@ class IssueController extends Controller
 
         $issue = Issue::create([
             ...$validated,
-            'reporter_id' => $request->user()?->id ?? 1,
+            'reporter_id' => $request->user()->id,
             'order_index' => is_null($maxIndex) ? 0 : $maxIndex + 1,
         ]);
 
@@ -72,6 +74,27 @@ class IssueController extends Controller
             'message' => 'Issue status updated',
             'data' => new IssueResource($issue)
         ]);
+    }
+
+    public function update(Request $request, Issue $issue): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', new Enum(IssueStatus::class)],
+            'priority' => ['sometimes', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
+            'assignee_id' => ['sometimes', 'nullable', 'exists:users,id'],
+            'story_points' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
+            'description' => ['sometimes', 'nullable', 'string'],
+        ]);
+        abort_if($validated === [], 422, 'Provide at least one issue field to update.');
+        if (isset($validated['status']) && $validated['status'] !== $issue->status->value) {
+            $maxIndex = Issue::where('project_id', $issue->project_id)
+                ->where('status', $validated['status'])->max('order_index');
+            $validated['order_index'] = is_null($maxIndex) ? 0 : $maxIndex + 1;
+        }
+        $issue->update($validated);
+        $issue->load(['assignee', 'reporter']);
+        broadcast(new IssueMovedEvent($issue))->toOthers();
+        return response()->json(['data' => new IssueResource($issue)]);
     }
 
     public function checkDuplicate(Request $request): JsonResponse

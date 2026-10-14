@@ -30,3 +30,26 @@ To guarantee zero merge conflicts, the codebase enforces strict modular director
        feature/muarif-kanban-core ──┐
        feature/wasi-auth-details  ──┼──> [PR + Code Review] ──> develop ──> [Release] ──> main
        feature/hasib-analytics-ops ─┘
+---
+
+## 4. Local setup
+
+1. Copy `backend/.env.example` to `backend/.env`, configure the MySQL connection, then run `php backend/artisan key:generate`.
+2. Install backend dependencies and initialize the database:
+
+   ```sh
+   composer install --working-dir=backend
+   php backend/artisan migrate --seed
+   php backend/artisan storage:link
+   ```
+
+3. Start the API and Reverb server in separate terminals:
+
+   ```sh
+   php backend/artisan serve
+   php backend/artisan reverb:start
+   ```
+
+4. Copy `frontend/.env.example` to `frontend/.env`, then run `npm install` and `npm run dev` from `frontend/`.
+
+The seeded development login is `admin@sbts.local` with password `password123`. Change or remove this account before using a deployed environment. Issue attachments use local public storage by default; set `CLOUDINARY_CLOUD_NAME` and `CLOUDINARY_UPLOAD_PRESET` to use an unsigned Cloudinary upload preset.
