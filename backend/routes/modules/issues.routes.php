@@ -13,5 +13,6 @@ Route::prefix('issues')->group(function () {
         Route::patch('/{issue}', [IssueController::class, 'update']);
         Route::get('/{issue}/attachments', [AttachmentController::class, 'index']);
         Route::post('/{issue}/attachments', [AttachmentController::class, 'store']);
+        Route::delete('/{issue}/attachments/{attachment}', [AttachmentController::class, 'destroy']);
     });
 });
