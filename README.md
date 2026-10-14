@@ -34,7 +34,7 @@ To guarantee zero merge conflicts, the codebase enforces strict modular director
 
 ## 4. Local setup
 
-1. Copy `backend/.env.example` to `backend/.env`, configure the MySQL connection, then run `php backend/artisan key:generate`.
+1. Keep your existing `backend/.env` so its database credentials remain in place. If you do not have one, copy `backend/.env.example` to `backend/.env` and fill in your Supabase PostgreSQL host, username, and password. Generate an app key only if `APP_KEY` is empty with `php backend/artisan key:generate`.
 2. Install backend dependencies and initialize the database:
 
    ```sh
