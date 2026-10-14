@@ -17,5 +17,11 @@
     },
     "require-dev": {
         "laravel/tinker": "^3.0"
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ]
     }
 }
