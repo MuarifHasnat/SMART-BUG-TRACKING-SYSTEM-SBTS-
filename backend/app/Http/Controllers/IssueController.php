@@ -11,7 +11,9 @@ use App\Models\Issue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Enum;
+use Throwable;
 
 class IssueController extends Controller
 {
@@ -67,8 +69,7 @@ class IssueController extends Controller
             ]);
         });
 
-        // Trigger real-time card move event
-        broadcast(new IssueMovedEvent($issue))->toOthers();
+        $this->broadcastIssueUpdate($issue);
 
         return response()->json([
             'message' => 'Issue status updated',
@@ -93,8 +94,20 @@ class IssueController extends Controller
         }
         $issue->update($validated);
         $issue->load(['assignee', 'reporter']);
-        broadcast(new IssueMovedEvent($issue))->toOthers();
+        $this->broadcastIssueUpdate($issue);
         return response()->json(['data' => new IssueResource($issue)]);
+    }
+
+    private function broadcastIssueUpdate(Issue $issue): void
+    {
+        try {
+            broadcast(new IssueMovedEvent($issue))->toOthers();
+        } catch (Throwable $exception) {
+            Log::warning('Issue was saved, but the realtime update could not be broadcast.', [
+                'issue_id' => $issue->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 
     public function checkDuplicate(Request $request): JsonResponse

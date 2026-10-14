@@ -14,7 +14,10 @@ return [
                 'scheme' => env('REVERB_SCHEME', 'http'),
                 'useTLS' => env('REVERB_SCHEME', 'http') === 'https',
             ],
-            'client_options' => [],
+            'client_options' => [
+                'connect_timeout' => 2,
+                'timeout' => 3,
+            ],
         ],
         'log' => ['driver' => 'log'],
         'null' => ['driver' => 'null'],

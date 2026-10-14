@@ -10,6 +10,8 @@ use App\Models\Issue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class CommentController extends Controller
 {
@@ -34,7 +36,14 @@ class CommentController extends Controller
             return [$comment->load('user:id,name,role')];
         });
 
-        broadcast(new NewCommentEvent($comment))->toOthers();
+        try {
+            broadcast(new NewCommentEvent($comment))->toOthers();
+        } catch (Throwable $exception) {
+            Log::warning('Comment was saved, but the realtime update could not be broadcast.', [
+                'comment_id' => $comment->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
         return response()->json(['data' => $comment], 201);
     }
 }
