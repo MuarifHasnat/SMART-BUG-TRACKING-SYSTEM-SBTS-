@@ -19,7 +19,15 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/board" replace />} />
         {routes.map((route, idx) => (
-          <Route key={idx} path={route.path} element={route.path === '/login' ? route.element : <ProtectedRoute>{route.element}</ProtectedRoute>} />
+         <Route 
+  key={idx} 
+  path={route.path} 
+  element={
+    ['/login', '/register'].includes(route.path) 
+      ? route.element 
+      : <ProtectedRoute>{route.element}</ProtectedRoute>
+  } 
+/>
         ))}
         <Route path="*" element={<div className="p-8 text-center text-gray-500">404 - Page Not Found</div>} />
       </Routes>

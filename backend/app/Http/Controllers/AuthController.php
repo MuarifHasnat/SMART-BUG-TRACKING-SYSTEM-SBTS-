@@ -4,30 +4,67 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
 use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
 class AuthController extends Controller
 {
+    // ১. টিম ম্যানেজার সাইন-আপ (Sign Up) মেথড
+    public function register(Request $request): JsonResponse
+    {
+        // ইনপুট ভ্যালিডেশন
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'role' => ['nullable', 'in:PROJECT_MANAGER,ADMIN,DEVELOPER,QA_TESTER'],
+        ]);
+
+        // ডাটাবেজে নতুন ম্যানেজার তৈরি করা
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'] ?? UserRole::PROJECT_MANAGER->value,
+        ]);
+
+        // অটোমেটিক লগইনের জন্য Sanctum টোকেন তৈরি
+        $token = $user->createToken('sbts-web')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Manager account created successfully.',
+            'token' => $token,
+            'user' => $this->userPayload($user),
+        ], 201);
+    }
+
+    // ২. লগইন মেথড
     public function login(LoginRequest $request): JsonResponse
     {
         $user = User::where('email', $request->validated('email'))->first();
+
         if (!$user || !Hash::check($request->validated('password'), $user->password)) {
             return response()->json(['message' => 'The provided credentials are incorrect.'], 422);
         }
 
         $token = $user->createToken('sbts-web')->plainTextToken;
-        return response()->json(['token' => $token, 'user' => $this->userPayload($user)]);
+
+        return response()->json([
+            'token' => $token,
+            'user' => $this->userPayload($user),
+        ]);
     }
 
+    // ৩. লগআউট মেথড
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()?->delete();
         return response()->json(['message' => 'Logged out successfully.']);
     }
 
+    // ৪. বর্তমান ইউজারের তথ্য
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => $this->userPayload($request->user())]);
@@ -36,6 +73,11 @@ class AuthController extends Controller
     private function userPayload(User $user): array
     {
         $role = $user->role;
-        return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $role instanceof UserRole ? $role->value : $role];
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $role instanceof UserRole ? $role->value : $role,
+        ];
     }
 }
