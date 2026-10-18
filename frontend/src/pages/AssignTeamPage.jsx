@@ -96,8 +96,8 @@ export default function AssignTeamPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-8 border border-slate-100">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 w-full max-w-2xl p-8">
         {/* Step Indicator */}
         <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">
           <span>Step 3 of 3</span>
@@ -109,11 +109,11 @@ export default function AssignTeamPage() {
           Assign Developers to <span className="text-blue-600">{projectName}</span>
         </h1>
         <p className="text-xs text-slate-500 mt-1 mb-6">
-          Add new developers or select existing team members. Each assigned member will receive a starter onboarding task on the Kanban board.
+          Add new developers or select existing team members. Each assigned member will receive starter tasks on the Kanban board.
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
             {error}
           </div>
         )}
@@ -122,39 +122,39 @@ export default function AssignTeamPage() {
           {/* অংশ ১: নতুন ডেভেলপার তৈরি ও অ্যাসাইন */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-bold text-slate-700 uppercase">
+              <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
                 Add New Developers / QA Testers
               </label>
               <button
                 type="button"
                 onClick={handleAddRow}
-                className="text-xs font-semibold text-blue-600 hover:underline"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
               >
                 + Add Another Member
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {newMembers.map((member, index) => (
-                <div key={index} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div key={index} className="grid grid-cols-12 gap-2 items-center bg-slate-50/70 p-3 rounded-xl border border-slate-200">
                   <input
                     type="text"
                     placeholder="Developer Name"
                     value={member.name}
                     onChange={(e) => handleMemberChange(index, 'name', e.target.value)}
-                    className="col-span-4 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    className="col-span-4 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <input
                     type="email"
                     placeholder="dev@sbts.local"
                     value={member.email}
                     onChange={(e) => handleMemberChange(index, 'email', e.target.value)}
-                    className="col-span-4 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    className="col-span-4 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <select
                     value={member.role}
                     onChange={(e) => handleMemberChange(index, 'role', e.target.value)}
-                    className="col-span-3 px-2 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    className="col-span-3 px-2 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
                   >
                     <option value="DEVELOPER">Developer</option>
                     <option value="QA_TESTER">QA Tester</option>
@@ -163,7 +163,7 @@ export default function AssignTeamPage() {
                     <button
                       type="button"
                       onClick={() => handleRemoveRow(index)}
-                      className="col-span-1 text-red-500 hover:text-red-700 text-sm font-bold text-center"
+                      className="col-span-1 text-red-500 hover:text-red-700 text-xs font-bold text-center cursor-pointer"
                     >
                       ✕
                     </button>
@@ -176,23 +176,26 @@ export default function AssignTeamPage() {
           {/* অংশ ২: আগে থেকে থাকা ডেভেলপার সিলেক্ট করা */}
           {existingUsers.length > 0 && (
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">
                 Or Select Existing Workspace Members
               </label>
-              <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 border border-slate-200 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-slate-200 rounded-xl bg-slate-50/40">
                 {existingUsers.map((user) => (
                   <label
                     key={user.id}
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs"
+                    className="flex items-center gap-2.5 p-2 rounded-lg bg-white hover:bg-blue-50/50 border border-slate-200/70 cursor-pointer text-xs transition"
                   >
                     <input
                       type="checkbox"
                       checked={selectedUserIds.includes(user.id)}
                       onChange={() => toggleExistingUser(user.id)}
-                      className="rounded text-blue-600"
+                      className="rounded text-blue-600 focus:ring-blue-500 h-4 w-4"
                     />
-                    <span className="font-medium text-slate-800">{user.name}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
+                    <div className="h-6 w-6 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-[10px] shrink-0">
+                      {user.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="font-medium text-slate-800 truncate flex-1">{user.name}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-semibold shrink-0">
                       {user.role}
                     </span>
                   </label>
@@ -206,7 +209,7 @@ export default function AssignTeamPage() {
             <button
               type="button"
               onClick={() => navigate(`/board?project_id=${projectId}`)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-700"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition cursor-pointer"
             >
               Skip for now
             </button>
@@ -214,7 +217,7 @@ export default function AssignTeamPage() {
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all"
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
             >
               {loading ? 'Assigning Team...' : 'Finish & Open Kanban Board →'}
             </button>

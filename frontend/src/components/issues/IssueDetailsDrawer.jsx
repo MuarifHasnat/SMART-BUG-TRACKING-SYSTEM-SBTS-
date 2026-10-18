@@ -56,7 +56,30 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated }) {
             <CommentStream issueId={issue.id} />
           </div>
           <aside className="space-y-6 border-t border-slate-200 bg-slate-50/70 px-6 py-6 lg:border-l lg:border-t-0">
-            <label className="block"><span className="mb-2 block text-[11px] font-bold tracking-[.12em] text-slate-500">STATUS</span><select value={issue.status || 'OPEN'} disabled={saving} onChange={(e) => update({ status: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:border-blue-400">{STATUSES.map((status) => <option key={status} value={status}>{label(status)}</option>)}</select></label>
+            {/* STATUS: শুধু দেখা যাবে (Read-only), পরিবর্তন কেবল কানবান বোর্ডে ড্র্যাগ করে হবে */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold tracking-[.12em] text-slate-500">STATUS</span>
+                <span className="text-[10px] text-slate-400 font-medium">Read-only (Drag on Board)</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 shadow-xs">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    issue.status === 'CLOSED'
+                      ? 'bg-slate-400'
+                      : issue.status === 'RESOLVED'
+                      ? 'bg-emerald-500'
+                      : issue.status === 'IN_REVIEW'
+                      ? 'bg-purple-500'
+                      : issue.status === 'IN_PROGRESS'
+                      ? 'bg-amber-500'
+                      : 'bg-blue-500'
+                  }`}
+                />
+                <span>{label(issue.status || 'OPEN')}</span>
+              </div>
+            </div>
+
             <label className="block"><span className="mb-2 block text-[11px] font-bold tracking-[.12em] text-slate-500">PRIORITY</span><select value={issue.priority || 'MEDIUM'} disabled={saving} onChange={(e) => update({ priority: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none focus:border-blue-400">{PRIORITIES.map((priority) => <option key={priority} value={priority}>{label(priority)}</option>)}</select></label>
             <label className="block"><span className="mb-2 block text-[11px] font-bold tracking-[.12em] text-slate-500">ASSIGNEE</span><select value={issue.assignee?.id || ''} disabled={saving} onChange={(e) => update({ assignee_id: e.target.value || null })} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-400"><option value="">Unassigned</option>{users.map((user) => <option key={user.id} value={user.id}>{user.name} · {label(user.role?.value || user.role)}</option>)}</select></label>
             <div><span className="mb-2 block text-[11px] font-bold tracking-[.12em] text-slate-500">REPORTER</span><div className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-700">{issue.reporter?.name || 'Unknown'}</div></div>

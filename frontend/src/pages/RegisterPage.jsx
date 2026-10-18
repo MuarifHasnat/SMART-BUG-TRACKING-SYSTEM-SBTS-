@@ -40,16 +40,12 @@ export default function RegisterPage() {
 
       // টোকেন ও ইউজার ইনফো ব্রাউজারে সেভ করা
       localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
-      localStorage.setItem('auth_token', data.token);
       localStorage.setItem('sbts_token', data.token);
-      localStorage.setItem('token', data.token);
       localStorage.setItem('auth_user', JSON.stringify(data.user));
 
-      // Reload ba direct navigate jate AuthContext token-ti pay
-      window.location.href = '/onboarding/project';
-      // ধাপ ২ (Create Project পেজ)-এ পাঠিয়ে দেওয়া
-      navigate('/onboarding/project');
+      // প্রজেক্ট ম্যানেজার হলে প্রজেক্ট সেটআপে যাবে, নয়তো সরাসরি কানবান বোর্ডে যাবে
+      const destination = formData.role === 'PROJECT_MANAGER' ? '/onboarding/project' : '/board';
+      window.location.href = destination;
     } catch (err) {
       setError(err.message);
     } finally {
@@ -58,8 +54,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-8 border border-slate-100">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 w-full max-w-md p-8">
         {/* Step Indicator */}
         <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">
           <span>Step 1 of 3</span>
@@ -67,13 +63,13 @@ export default function RegisterPage() {
           <span>Manager Account</span>
         </div>
 
-        <h1 className="text-2xl font-bold text-slate-900">Create Team Manager Account</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Create Workspace Account</h1>
         <p className="text-xs text-slate-500 mt-1 mb-6">
-          Start your Jira-style workspace and set up your engineering team.
+          Set up your engineering account with role-based access control (RBAC).
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
             {error}
           </div>
         )}
@@ -84,10 +80,10 @@ export default function RegisterPage() {
             <input
               type="text"
               required
-              placeholder="e.g. Muarif Hasnat"
+              placeholder="e.g. Wasiur Rahman"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
             />
           </div>
 
@@ -96,22 +92,24 @@ export default function RegisterPage() {
             <input
               type="email"
               required
-              placeholder="manager@company.com"
+              placeholder="wasi@sbts.local"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Select Your Role (RBAC) *</label>
             <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-800"
             >
-              <option value="PROJECT_MANAGER">Project / Team Manager</option>
-              <option value="ADMIN">Workspace Admin</option>
+              <option value="PROJECT_MANAGER">👔 Project / Team Manager</option>
+              <option value="DEVELOPER">💻 Software Developer</option>
+              <option value="QA_TESTER">🧪 QA Tester (Bug Hunter)</option>
+              <option value="ADMIN">🛡️ Workspace Admin</option>
             </select>
           </div>
 
@@ -125,7 +123,7 @@ export default function RegisterPage() {
                 placeholder="Min 6 chars"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
               />
             </div>
 
@@ -138,7 +136,7 @@ export default function RegisterPage() {
                 placeholder="Repeat password"
                 value={formData.password_confirmation}
                 onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
               />
             </div>
           </div>
@@ -146,9 +144,9 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all"
+            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
           >
-            {loading ? 'Creating Account...' : 'Continue to Project Setup →'}
+            {loading ? 'Creating Account...' : (formData.role === 'PROJECT_MANAGER' ? 'Continue to Project Setup →' : 'Complete Sign Up & Go to Board →')}
           </button>
         </form>
 

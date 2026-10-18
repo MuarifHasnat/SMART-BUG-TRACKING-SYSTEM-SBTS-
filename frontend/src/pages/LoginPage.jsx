@@ -10,20 +10,18 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const auth = useAuth();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const executeLogin = async (loginEmail, loginPassword) => {
     setError('');
     setLoading(true);
 
     try {
-      // Jodi Wasi-r AuthContext-e login function thake seta call hobe
       if (auth && auth.login) {
-        await auth.login(email, password);
+        await auth.login({ email: loginEmail, password: loginPassword });
       } else {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email: loginEmail, password: loginPassword }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Login failed');
@@ -38,6 +36,17 @@ export default function LoginPage() {
     }
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await executeLogin(email, password);
+  };
+
+  const handleQuickDemo = async (demoEmail) => {
+    setEmail(demoEmail);
+    setPassword('password123');
+    await executeLogin(demoEmail, 'password123');
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 w-full max-w-md p-8">
@@ -45,9 +54,43 @@ export default function LoginPage() {
           WELCOME BACK
         </p>
         <h1 className="text-2xl font-bold text-slate-900">Sign in to your workspace</h1>
-        <p className="text-xs text-slate-500 mt-1 mb-6">
-          Use your SBTS account to continue.
+        <p className="text-xs text-slate-500 mt-1 mb-5">
+          Select a role demo or enter your credentials.
         </p>
+
+        {/* 1-Click Quick Demo Login for Sir / Presentation */}
+        <div className="mb-6 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+          <p className="text-xs font-semibold text-slate-700 mb-2.5 flex items-center justify-between">
+            <span>⚡ 1-Click Demo Login (Role-Based):</span>
+            <span className="text-[10px] text-blue-600 font-normal">No password needed</span>
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleQuickDemo('manager@sbts.local')}
+              className="py-2 px-1 text-center bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg text-xs font-semibold transition"
+            >
+              👔 Manager
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleQuickDemo('developer@sbts.local')}
+              className="py-2 px-1 text-center bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-xs font-semibold transition"
+            >
+              💻 Developer
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleQuickDemo('tester@sbts.local')}
+              className="py-2 px-1 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold transition"
+            >
+              🧪 QA Tester
+            </button>
+          </div>
+        </div>
 
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
@@ -88,19 +131,16 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-xs text-slate-400 mt-4">
-          Seed account: admin@sbts.local / password123
+          Default seed password: password123
         </p>
 
-        {/* Notun Jira-Style Sign Up Link */}
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-600 mb-2">
-            Want to set up a new project & engineering team?
-          </p>
+        {/* Notun Sign Up Link */}
+        <div className="mt-5 pt-4 border-t border-slate-100 text-center">
           <Link
             to="/register"
             className="inline-block w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition"
           >
-            Create Team Manager Account (Sign Up) →
+            Create New Account (Choose Role) →
           </Link>
         </div>
       </div>

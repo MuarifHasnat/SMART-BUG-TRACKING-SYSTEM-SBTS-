@@ -25,7 +25,18 @@ export default function ListPage() {
       ) : (
         <IssueTable issues={issues} onSelectIssue={setSelectedIssue} />
       )}
-      {selectedIssue && <IssueDetailsDrawer issue={selectedIssue} onClose={() => setSelectedIssue(null)} onUpdated={(updated) => { setIssues((current) => current.map((issue) => issue.id === updated.id ? updated : issue)); setSelectedIssue(updated); }} />}
+      {selectedIssue && (
+        <IssueDetailsDrawer
+          issue={selectedIssue}
+          onClose={() => setSelectedIssue(null)}
+          onUpdated={(updated) => {
+            setIssues((current) =>
+              current.map((issue) => (issue.id === updated.id ? updated : issue))
+            );
+            setSelectedIssue(updated);
+          }}
+        />
+      )}
     </div>
   );
 }

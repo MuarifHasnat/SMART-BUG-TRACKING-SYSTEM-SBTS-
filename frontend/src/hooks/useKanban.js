@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useWebSocket } from '../context/WebSocketContext';
 import { api } from '../services/api';
 
+// কানবান বোর্ডের ডিফল্ট কলাম কাঠামো
 const DEFAULT_COLUMNS = {
   OPEN: [],
   IN_PROGRESS: [],
@@ -10,7 +11,7 @@ const DEFAULT_COLUMNS = {
   CLOSED: [],
 };
 
-// Helper: Normalize incoming status strings to UPPER_SNAKE_CASE
+// হেল্পার ফাংশন: স্ট্যাটাসকে সবসময় ক্যাপিটাল ও আন্ডারস্কোর ফরম্যাটে রূপান্তর করে (যেমন: 'in progress' -> 'IN_PROGRESS')
 const normalizeStatus = (status) => {
   if (!status) return 'OPEN';
   return status.toString().trim().toUpperCase().replace(/[-\s]/g, '_');
@@ -21,7 +22,7 @@ export const useKanban = (projectId = 1) => {
   const [loading, setLoading] = useState(true);
   const echo = useWebSocket();
 
-  // Fetch initial board state
+  // ১. ব্যাকএন্ড থেকে ইস্যু বা বাগ লোড করা (Initial Fetch)
   useEffect(() => {
     const fetchIssues = async () => {
       try {
@@ -71,7 +72,7 @@ export const useKanban = (projectId = 1) => {
     fetchIssues();
   }, [projectId]);
 
-  // Real-time listener for card move via WebSockets
+  // ২. রিয়েল-টাইম সিঙ্ক: অন্য কেউ কার্ড সরালে WebSockets/Echo দিয়ে স্বয়ংক্রিয়ভাবে আপডেট হওয়া
   useEffect(() => {
     if (!echo || !projectId) return;
 
@@ -82,12 +83,12 @@ export const useKanban = (projectId = 1) => {
         const next = { ...prev };
         const incomingStatus = normalizeStatus(event.status);
 
-        // Remove moved issue from old position
+        // আগের কলাম থেকে কার্ড সরানো
         Object.keys(next).forEach((status) => {
           next[status] = next[status].filter((item) => item.id !== event.id);
         });
 
-        // Insert into incoming status
+        // নতুন কলামে নির্দিষ্ট পজিশনে কার্ড বসানো
         if (next[incomingStatus]) {
           const updatedEvent = { ...event, status: incomingStatus };
           next[incomingStatus].splice(event.order_index ?? 0, 0, updatedEvent);
@@ -102,11 +103,11 @@ export const useKanban = (projectId = 1) => {
     };
   }, [echo, projectId]);
 
-  // Drag-and-drop move handler
+  // ৩. ড্র্যাগ অ্যান্ড ড্রপ হ্যান্ডলার (Optimistic UI: সার্ভার রেসপন্সের অপেক্ষা না করে সাথে সাথে UI পরিবর্তন)
   const moveIssue = async (issueId, targetStatus, targetIndex) => {
     const normalizedTarget = normalizeStatus(targetStatus);
 
-    // Optimistic UI Update
+    // ফ্রন্টএন্ডে সাথে সাথে কার্ডের কলাম পরিবর্তন
     setColumns((prev) => {
       const next = { ...prev };
       let movedItem = null;
@@ -127,7 +128,7 @@ export const useKanban = (projectId = 1) => {
       return { ...next };
     });
 
-    // Backend sync
+    // ব্যাকএন্ড ডাটাবেজে স্ট্যাটাস সেভ করার API কল
     try {
       await api(`/issues/${issueId}/status`, {
         method: 'PATCH',
@@ -145,7 +146,7 @@ export const useKanban = (projectId = 1) => {
     }
   };
 
-  // Create issue handler
+  // ৪. নতুন বাগ/ইস্যু তৈরি হ্যান্ডলার (Create Issue)
   const createIssue = async (issueData) => {
     const tempId = Date.now();
     const newIssue = {
@@ -171,16 +172,34 @@ export const useKanban = (projectId = 1) => {
         method: 'POST',
         body: JSON.stringify({
           project_id: projectId,
-          ...issueData,
+          title: issueData.title,
+          description: issueData.description || '',
+          priority: issueData.priority || 'MEDIUM',
+          assignee: issueData.assignee,
           status: 'OPEN',
         }),
       });
 
       // Update with server ID if returned
-      if (savedData?.data?.id) {
+      const serverIssue = savedData?.data;
+      if (serverIssue?.id) {
+        // যদি ইস্যু তৈরির সময় কোনো ফাইল এটাচ করা থাকে, তবে তা সাথে সাথে আপলোড করা
+        if (issueData.file) {
+          try {
+            const form = new FormData();
+            form.append('file', issueData.file);
+            await api(`/issues/${serverIssue.id}/attachments`, {
+              method: 'POST',
+              body: form,
+            });
+          } catch (fileErr) {
+            console.error('Failed to upload attachment during issue creation:', fileErr);
+          }
+        }
+
         setColumns((prev) => ({
           ...prev,
-          OPEN: prev.OPEN.map((item) => (item.id === tempId ? { ...savedData.data, status: 'OPEN' } : item)),
+          OPEN: prev.OPEN.map((item) => (item.id === tempId ? { ...serverIssue, status: 'OPEN' } : item)),
         }));
       }
     } catch (err) {

@@ -1,4 +1,4 @@
-﻿# Dependencies (Frontend & Backend)
+# Dependencies (Frontend & Backend)
 node_modules/
 frontend/node_modules/
 vendor/
@@ -21,6 +21,9 @@ public/hot
 .vite/
 
 # Laravel specific
+backend/public/storage
+backend/storage/app/public/*
+!backend/storage/app/public/.gitignore
 backend/storage/*.key
 backend/storage/logs/*.log
 backend/storage/framework/cache/*

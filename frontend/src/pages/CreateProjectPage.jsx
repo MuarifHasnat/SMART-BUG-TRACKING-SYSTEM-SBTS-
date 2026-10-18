@@ -62,8 +62,8 @@ export default function CreateProjectPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-8 border border-slate-100">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 w-full max-w-lg p-8">
         {/* Step Indicator */}
         <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">
           <span>Step 2 of 3</span>
@@ -77,7 +77,7 @@ export default function CreateProjectPage() {
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+          <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
             {error}
           </div>
         )}
@@ -91,14 +91,17 @@ export default function CreateProjectPage() {
               placeholder="e.g. Smart Bug Tracking System"
               value={name}
               onChange={handleNameChange}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Project Key * <span className="text-slate-400 font-normal">(Prefix for issues like {key || 'SBTS'}-101)</span>
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700">Project Key *</label>
+              <span className="text-[11px] text-blue-600 font-mono bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                Preview: {key || 'PROJ'}-101
+              </span>
+            </div>
             <input
               type="text"
               required
@@ -106,7 +109,7 @@ export default function CreateProjectPage() {
               placeholder="SBTS"
               value={key}
               onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-              className="w-40 px-3 py-2 text-sm font-bold uppercase tracking-wider border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-40 px-3 py-2 text-sm font-bold uppercase tracking-wider border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 font-mono"
             />
           </div>
 
@@ -117,15 +120,22 @@ export default function CreateProjectPage() {
               placeholder="Briefly describe the goals or modules of this project..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
             />
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/board')}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition cursor-pointer"
+            >
+              Skip to Board
+            </button>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all"
+              className="py-2.5 px-6 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
             >
               {loading ? 'Creating Project...' : 'Next: Assign Developers →'}
             </button>

@@ -26,9 +26,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try { await authApi.logout(); } catch { /* Clear local auth even if the server is unreachable. */ }
-    finally {
+    try {
+      authApi.logout().catch(() => {});
+    } catch {
+      /* Clear local auth even if the server is unreachable. */
+    } finally {
       setToken(null);
+      window.localStorage.removeItem('sbts_token');
+      window.localStorage.removeItem('auth_token');
+      window.localStorage.removeItem('token');
+      window.localStorage.removeItem('auth_user');
       setUser(null);
     }
   }, []);
