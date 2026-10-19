@@ -1,1 +1,28 @@
-export const member3Routes = [];
+import React from 'react';
+import DashboardPage from '../../pages/DashboardPage';
+import AnalyticsPage from '../../pages/AnalyticsPage';
+import TeamPage from '../../pages/TeamPage';
+import SprintPlanningPage from '../../pages/SprintPlanningPage';
+
+export const member3Routes = [
+  {
+    path: '/dashboard',
+    element: <DashboardPage />,
+  },
+  {
+    path: '/analytics',
+    element: <AnalyticsPage />,
+  },
+  {
+    path: '/team',
+    element: <TeamPage />,
+  },
+  {
+    path: '/sprint',
+    element: <SprintPlanningPage />,
+  },
+  {
+    path: '/sprint-planning',
+    element: <SprintPlanningPage />,
+  },
+];

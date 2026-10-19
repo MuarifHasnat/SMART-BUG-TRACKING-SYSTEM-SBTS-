@@ -1,0 +1,154 @@
+import React from 'react';
+
+export default function BurndownChart({ burndownData = {} }) {
+  const days = burndownData.days || [];
+  const totalSP = burndownData.total_story_points || 30;
+
+  if (days.length === 0) {
+    return (
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">
+        Loading burndown chart data...
+      </div>
+    );
+  }
+
+  // SVG Chart Dimensions
+  const width = 640;
+  const height = 260;
+  const padLeft = 45;
+  const padRight = 25;
+  const padTop = 20;
+  const padBottom = 35;
+
+  const chartW = width - padLeft - padRight;
+  const chartH = height - padTop - padBottom;
+
+  const maxY = Math.max(totalSP, ...days.map((d) => Math.max(d.ideal || 0, d.actual || 0, 1)));
+
+  // Coordinate mapping
+  const getX = (index) => padLeft + (index / (days.length - 1)) * chartW;
+  const getY = (val) => padTop + chartH - ((val || 0) / maxY) * chartH;
+
+  // Path generators
+  const idealPath = days
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.ideal)}`)
+    .join(' ');
+
+  const actualPoints = days.filter((d) => d.actual !== null && d.actual !== undefined);
+  const actualPath = actualPoints
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i)} ${getY(d.actual)}`)
+    .join(' ');
+
+  return (
+    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Sprint Burndown</h3>
+          <p className="text-xs text-slate-500">
+            Remaining Story Points: <strong className="text-slate-800">{burndownData.remaining_story_points ?? 0} SP</strong> of {totalSP} SP
+          </p>
+        </div>
+
+        {/* Legend */}
+        <div className="flex items-center gap-4 text-xs font-semibold">
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-0.5 bg-blue-400 border border-blue-400" />
+            <span className="text-slate-500 text-[11px]">Ideal Burn</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-0.5 bg-rose-500 border border-rose-500" />
+            <span className="text-slate-700 text-[11px]">Actual Remaining</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Responsive SVG Container */}
+      <div className="w-full overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full h-auto max-h-[300px]"
+          style={{ minWidth: '480px' }}
+        >
+          {/* Grid lines */}
+          {[0, 0.25, 0.5, 0.75, 1].map((pct, i) => {
+            const yVal = padTop + chartH * pct;
+            const labelVal = Math.round(maxY * (1 - pct));
+            return (
+              <g key={i}>
+                <line
+                  x1={padLeft}
+                  y1={yVal}
+                  x2={width - padRight}
+                  y2={yVal}
+                  stroke="#f1f5f9"
+                  strokeWidth="1"
+                />
+                <text
+                  x={padLeft - 8}
+                  y={yVal + 3}
+                  textAnchor="end"
+                  fontSize="10"
+                  fill="#94a3b8"
+                  fontFamily="sans-serif"
+                >
+                  {labelVal}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* X Axis Day Labels */}
+          {days.map((d, i) => {
+            const xVal = getX(i);
+            return (
+              <g key={i}>
+                <text
+                  x={xVal}
+                  y={height - 10}
+                  textAnchor="middle"
+                  fontSize="9"
+                  fill="#64748b"
+                  fontFamily="sans-serif"
+                >
+                  {d.day}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Ideal line (dashed blue) */}
+          <path
+            d={idealPath}
+            fill="none"
+            stroke="#93c5fd"
+            strokeWidth="2"
+            strokeDasharray="4 4"
+          />
+
+          {/* Actual line (solid rose) */}
+          {actualPoints.length > 0 && (
+            <path
+              d={actualPath}
+              fill="none"
+              stroke="#e11d48"
+              strokeWidth="2.5"
+            />
+          )}
+
+          {/* Dots on actual points */}
+          {actualPoints.map((d, i) => (
+            <circle
+              key={i}
+              cx={getX(i)}
+              cy={getY(d.actual)}
+              r="4"
+              fill="#e11d48"
+              stroke="#ffffff"
+              strokeWidth="1.5"
+            />
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}

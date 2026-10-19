@@ -6,7 +6,8 @@
     "require": {
         "laravel/framework": "^12.69",
         "laravel/sanctum": "^4.2",
-        "laravel/reverb": "^1.12"
+        "laravel/reverb": "^1.12",
+        "barryvdh/laravel-dompdf": "*"
     },
     "autoload": {
         "psr-4": {
