@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { exportSprintPdf } from '../../services/analyticsService';
+import { IconDownload, IconClock } from '../common/Icons';
 
 export default function ExportPdfButton({ projectId = 1, className = '' }) {
   const [downloading, setDownloading] = useState(false);
@@ -21,16 +22,16 @@ export default function ExportPdfButton({ projectId = 1, className = '' }) {
       onClick={handleDownload}
       disabled={downloading}
       title="Export executive sprint report as PDF"
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition disabled:opacity-50 cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-card hover:border-slate-300 transition disabled:opacity-50 cursor-pointer ${className}`}
     >
       {downloading ? (
         <>
-          <span className="animate-spin text-xs">⏳</span>
-          <span>Generating PDF...</span>
+          <IconClock className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+          <span>Generating PDF…</span>
         </>
       ) : (
         <>
-          <span>📄</span>
+          <IconDownload className="w-3.5 h-3.5 text-slate-500" />
           <span>Export Sprint PDF</span>
         </>
       )}

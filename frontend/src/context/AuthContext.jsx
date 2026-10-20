@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi, setToken } from '../services/api';
+import { authApi, setToken, getToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -9,13 +9,38 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    authApi.me().then((result) => {
-      if (active) setUser(result.user);
-    }).catch(() => {
-      setToken(null);
-      if (active) setUser(null);
-    }).finally(() => active && setLoading(false));
-    return () => { active = false; };
+    const token = getToken();
+
+    // If there is no token saved, resolve loading immediately so protected routes redirect to login instantly
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    authApi.me()
+      .then((result) => {
+        if (active) setUser(result?.user || null);
+      })
+      .catch(() => {
+        setToken(null);
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    const handleAuthChange = () => {
+      if (!getToken() && active) {
+        setUser(null);
+      }
+    };
+    window.addEventListener('sbts:auth-change', handleAuthChange);
+
+    return () => {
+      active = false;
+      window.removeEventListener('sbts:auth-change', handleAuthChange);
+    };
   }, []);
 
   const login = useCallback(async (credentials) => {

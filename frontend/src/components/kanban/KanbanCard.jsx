@@ -1,45 +1,44 @@
 import React from 'react';
+import { IconAlertTriangle, IconSparkles } from '../common/Icons';
 
 // প্রায়োরিটি ভিত্তিক বর্ডার এবং ব্যাজ স্টাইল
 const PRIORITY_STYLES = {
   CRITICAL: {
     border: 'border-l-rose-500',
     badge: 'bg-rose-50 text-rose-700 border-rose-200',
-    icon: '🔴',
+    dot: 'bg-rose-500',
     label: 'Critical',
   },
   HIGH: {
     border: 'border-l-amber-500',
     badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    icon: '🟠',
+    dot: 'bg-amber-500',
     label: 'High',
   },
   MEDIUM: {
-    border: 'border-l-blue-500',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200',
-    icon: '🔵',
+    border: 'border-l-indigo-500',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    dot: 'bg-indigo-500',
     label: 'Medium',
   },
   LOW: {
     border: 'border-l-slate-300',
     badge: 'bg-slate-50 text-slate-600 border-slate-200',
-    icon: '⚪',
+    dot: 'bg-slate-400',
     label: 'Low',
   },
 };
 
-// নামের প্রথম অক্ষর দিয়ে সহজ ও সুন্দর অবতার কালার নির্ধারণ
-const getAvatarColor = (name = '') => {
-  const colors = [
-    'bg-blue-100 text-blue-700 border-blue-200',
-    'bg-purple-100 text-purple-700 border-purple-200',
-    'bg-emerald-100 text-emerald-700 border-emerald-200',
-    'bg-amber-100 text-amber-700 border-amber-200',
-    'bg-indigo-100 text-indigo-700 border-indigo-200',
-    'bg-rose-100 text-rose-700 border-rose-200',
+const getAvatarGradient = (name = '') => {
+  const gradients = [
+    'from-indigo-500 to-purple-600',
+    'from-blue-500 to-cyan-600',
+    'from-emerald-500 to-teal-600',
+    'from-amber-500 to-orange-600',
+    'from-violet-500 to-fuchsia-600',
   ];
   const charCode = (name || '').charCodeAt(0) || 0;
-  return colors[charCode % colors.length];
+  return gradients[charCode % gradients.length];
 };
 
 export const KanbanCard = ({ issue, onSelect }) => {
@@ -59,39 +58,40 @@ export const KanbanCard = ({ issue, onSelect }) => {
   const assigneeName =
     issue.assignee?.name || (typeof issue.assignee === 'string' ? issue.assignee : 'Unassigned');
   const assigneeInitial = assigneeName !== 'Unassigned' ? assigneeName.charAt(0).toUpperCase() : '?';
-  const avatarStyle = getAvatarColor(assigneeName);
 
   return (
     <div
       draggable
       onDragStart={handleDragStart}
       onClick={() => onSelect && onSelect(issue)}
-      className={`bg-white p-3.5 rounded-xl border border-slate-200/90 border-l-4 ${priority.border} shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-150 cursor-grab active:cursor-grabbing select-none group`}
+      className={`group bg-white p-3.5 rounded-xl border border-slate-200/90 border-l-4 ${priority.border} shadow-subtle hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none relative overflow-hidden`}
     >
-      {/* টপ হেডার: ইস্যু আইডি ও প্রায়োরিটি ব্যাজ */}
+      {/* Top Header: Key and Priority Badge */}
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-bold text-slate-500 group-hover:text-blue-600 transition-colors tracking-tight font-mono">
+        <span className="text-[11px] font-mono font-bold text-slate-500 group-hover:text-indigo-600 transition-colors tracking-tight">
           {issue.key || `ISSUE-${issue.id}`}
         </span>
         <span
-          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${priority.badge}`}
+          className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md border ${priority.badge}`}
         >
-          <span>{priority.icon}</span>
+          <span className={`w-1.5 h-1.5 rounded-full ${priority.dot}`} />
           <span>{priority.label}</span>
         </span>
       </div>
 
-      {/* ইস্যুর টাইটেল */}
-      <h3 className="text-xs font-semibold text-slate-800 line-clamp-2 leading-relaxed mb-3 group-hover:text-slate-900">
+      {/* Issue Title */}
+      <h3 className="text-xs font-bold text-slate-800 line-clamp-2 leading-relaxed mb-3 group-hover:text-slate-900 transition-colors">
         {issue.title}
       </h3>
 
-      {/* ফুটার: অ্যাসাইনি অবতার ও ব্যাজসমূহ */}
+      {/* Card Footer: Assignee & Story Points */}
       <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
-        {/* অ্যাসাইনি */}
+        {/* Assignee Avatar & Name */}
         <div className="flex items-center gap-1.5 min-w-0" title={`Assigned to: ${assigneeName}`}>
           <div
-            className={`h-5 w-5 rounded-full border flex items-center justify-center text-[10px] font-bold shrink-0 ${avatarStyle}`}
+            className={`h-5 w-5 rounded-full bg-gradient-to-tr ${getAvatarGradient(
+              assigneeName
+            )} text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs`}
           >
             {assigneeInitial}
           </div>
@@ -100,25 +100,12 @@ export const KanbanCard = ({ issue, onSelect }) => {
           </span>
         </div>
 
-        {/* ডানদিকের স্টোরি পয়েন্ট ও এটাচমেন্ট কাউন্ট */}
-        <div className="flex items-center gap-1.5 shrink-0 text-slate-400 text-[11px]">
-          {issue.story_points ? (
-            <span
-              title={`Story Points: ${issue.story_points}`}
-              className="inline-flex items-center gap-0.5 bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-200/60"
-            >
-              <span>⚡</span> {issue.story_points}
-            </span>
-          ) : null}
-          {issue.attachments && issue.attachments.length > 0 ? (
-            <span
-              title={`${issue.attachments.length} attachment(s)`}
-              className="inline-flex items-center gap-0.5 bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded text-[10px] font-semibold border border-blue-100"
-            >
-              <span>📎</span> {issue.attachments.length}
-            </span>
-          ) : null}
-        </div>
+        {/* Story Points Badge */}
+        {issue.story_points !== undefined && (
+          <span className="inline-flex items-center text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80">
+            {issue.story_points} SP
+          </span>
+        )}
       </div>
     </div>
   );

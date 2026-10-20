@@ -22,28 +22,31 @@ class AnalyticsController extends Controller
     {
         $projectId = $request->query('project_id', 1);
 
-        $issuesQuery = Issue::query()->when($projectId, fn($q) => $q->where('project_id', $projectId));
+        $allIssues = Issue::query()
+            ->when($projectId, fn($q) => $q->where('project_id', $projectId))
+            ->with(['assignee:id,name,role', 'reporter:id,name'])
+            ->latest('updated_at')
+            ->get();
 
-        // 1. Metric Counts
-        $total = (clone $issuesQuery)->count();
-        $open = (clone $issuesQuery)->where('status', 'OPEN')->count();
-        $inProgress = (clone $issuesQuery)->where('status', 'IN_PROGRESS')->count();
-        $inReview = (clone $issuesQuery)->where('status', 'IN_REVIEW')->count();
-        $resolved = (clone $issuesQuery)->where('status', 'RESOLVED')->count();
-        $closed = (clone $issuesQuery)->where('status', 'CLOSED')->count();
-        $critical = (clone $issuesQuery)->where('priority', 'CRITICAL')->count();
+        // 1. Metric Counts (computed in memory from $allIssues)
+        $total = $allIssues->count();
+        $open = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'OPEN')->count();
+        $inProgress = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'IN_PROGRESS')->count();
+        $inReview = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'IN_REVIEW')->count();
+        $resolved = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'RESOLVED')->count();
+        $closed = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'CLOSED')->count();
+        $critical = $allIssues->filter(fn($i) => ($i->priority?->value ?? $i->priority) === 'CRITICAL')->count();
 
-        // 2. Team Workload Calculation
-        $users = User::all();
+        // 2. Team Workload Calculation (using in-memory groupBy, eliminates N+1 database queries)
+        $users = User::all(['id', 'name', 'email', 'role']);
+        $issuesByAssignee = $allIssues->groupBy('assignee_id');
         $workload = [];
 
         foreach ($users as $user) {
-            $userIssues = Issue::where('assignee_id', $user->id)
-                ->when($projectId, fn($q) => $q->where('project_id', $projectId))
-                ->get();
-
+            $userIssues = $issuesByAssignee->get($user->id, collect());
             $totalAssigned = $userIssues->count();
-            if ($totalAssigned === 0 && !in_array($user->role?->value ?? $user->role, ['DEVELOPER', 'QA_TESTER'])) {
+            $roleVal = $user->role?->value ?? $user->role;
+            if ($totalAssigned === 0 && !in_array($roleVal, ['DEVELOPER', 'QA_TESTER'])) {
                 continue;
             }
 
@@ -53,7 +56,7 @@ class AnalyticsController extends Controller
                 'user_id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role?->value ?? $user->role ?? 'DEVELOPER',
+                'role' => $roleVal ?? 'DEVELOPER',
                 'active_issues' => $activeCount,
                 'total_issues' => $totalAssigned,
             ];
@@ -62,28 +65,23 @@ class AnalyticsController extends Controller
         // Sort workload by active issues desc
         usort($workload, fn($a, $b) => $b['active_issues'] <=> $a['active_issues']);
 
-        // 3. Recent Issues (last updated issues)
-        $recentIssues = (clone $issuesQuery)
-            ->with(['assignee:id,name,role', 'reporter:id,name'])
-            ->latest('updated_at')
-            ->take(6)
-            ->get()
-            ->map(function ($issue) {
-                return [
-                    'id' => $issue->id,
-                    'key' => 'BUG-' . (100 + $issue->id),
-                    'title' => $issue->title,
-                    'status' => $issue->status?->value ?? $issue->status,
-                    'priority' => $issue->priority?->value ?? $issue->priority,
-                    'story_points' => $issue->story_points ?? 1,
-                    'assignee' => $issue->assignee ? [
-                        'id' => $issue->assignee->id,
-                        'name' => $issue->assignee->name,
-                        'initials' => strtoupper(substr($issue->assignee->name, 0, 2)),
-                    ] : null,
-                    'updated_at' => $issue->updated_at->toIso8601String(),
-                ];
-            });
+        // 3. Recent Issues (first 6 from already loaded $allIssues)
+        $recentIssues = $allIssues->take(6)->map(function ($issue) {
+            return [
+                'id' => $issue->id,
+                'key' => 'BUG-' . (100 + $issue->id),
+                'title' => $issue->title,
+                'status' => $issue->status?->value ?? $issue->status,
+                'priority' => $issue->priority?->value ?? $issue->priority,
+                'story_points' => $issue->story_points ?? 1,
+                'assignee' => $issue->assignee ? [
+                    'id' => $issue->assignee->id,
+                    'name' => $issue->assignee->name,
+                    'initials' => strtoupper(substr($issue->assignee->name, 0, 2)),
+                ] : null,
+                'updated_at' => $issue->updated_at->toIso8601String(),
+            ];
+        });
 
         // 4. Live Activity Stream
         $activityLogs = ActivityLog::with(['user:id,name,role', 'issue:id,title,status'])

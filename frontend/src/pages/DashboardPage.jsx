@@ -6,20 +6,29 @@ import WorkloadGrid from '../components/dashboard/WorkloadGrid';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import { fetchDashboard } from '../services/analyticsService';
+import {
+  IconKanban,
+  IconIssues,
+  IconClock,
+  IconArrowUp,
+  IconChevronRight,
+  IconBug,
+  IconSparkles,
+} from '../components/common/Icons';
 
 const PRIORITY_BADGE = {
-  CRITICAL: 'bg-rose-100 text-rose-700 border-rose-200',
-  HIGH: 'bg-orange-100 text-orange-700 border-orange-200',
-  MEDIUM: 'bg-blue-100 text-blue-700 border-blue-200',
-  LOW: 'bg-slate-100 text-slate-700 border-slate-200',
+  CRITICAL: 'bg-rose-50 text-rose-700 border-rose-200',
+  HIGH: 'bg-amber-50 text-amber-700 border-amber-200',
+  MEDIUM: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  LOW: 'bg-slate-50 text-slate-700 border-slate-200',
 };
 
 const STATUS_PILL = {
-  OPEN: 'bg-blue-50 text-blue-700 border-blue-100',
-  IN_PROGRESS: 'bg-amber-50 text-amber-700 border-amber-100',
-  IN_REVIEW: 'bg-purple-50 text-purple-700 border-purple-100',
-  RESOLVED: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-  CLOSED: 'bg-slate-100 text-slate-600 border-slate-200',
+  OPEN: 'bg-sky-50 text-sky-700 border-sky-200',
+  IN_PROGRESS: 'bg-amber-50 text-amber-700 border-amber-200',
+  IN_REVIEW: 'bg-purple-50 text-purple-700 border-purple-200',
+  RESOLVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  CLOSED: 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
 export default function DashboardPage() {
@@ -45,10 +54,12 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="p-8 flex items-center justify-center min-h-screen text-slate-500 font-medium">
-        <div className="flex items-center gap-2">
-          <span className="animate-spin text-lg">⏳</span> Loading Executive Dashboard...
+      <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
+        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
+          <IconClock className="w-5 h-5" />
         </div>
+        <p className="text-sm font-semibold text-slate-700">Loading Executive Dashboard...</p>
+        <span className="text-xs text-slate-400 mt-1">Fetching real-time sprint data & metrics</span>
       </div>
     );
   }
@@ -59,20 +70,20 @@ export default function DashboardPage() {
   const workload = data?.workload || [];
 
   return (
-    <div className="p-6 md:p-8 bg-slate-50 min-h-screen">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       {/* Workspace Header */}
       <WorkspaceHeader
         title="Executive Dashboard"
-        subtitle="Sprint metrics, workload distribution & live activity stream"
+        subtitle="Sprint metrics, workload distribution & real-time activity stream"
         action={
           <div className="flex items-center gap-2">
             <ExportPdfButton projectId={1} />
             <Link
               to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
             >
-              <span>📋</span>
-              <span>Kanban Board</span>
+              <IconKanban className="w-3.5 h-3.5" />
+              <span>Open Kanban</span>
             </Link>
           </div>
         }
@@ -82,97 +93,108 @@ export default function DashboardPage() {
       <MetricCards metrics={metrics} />
 
       {/* 2. Mid Section: Recent Issues & Live Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Recent Issues */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Recent Issues</h3>
-              <p className="text-[11px] text-slate-400">Updated within active sprint</p>
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Recent Issues</h3>
+                <p className="text-[11px] text-slate-400">Updated within active sprint</p>
+              </div>
+              <Link
+                to="/issues"
+                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition"
+              >
+                <span>View all</span>
+                <IconChevronRight className="w-3 h-3" />
+              </Link>
             </div>
-            <Link
-              to="/issues"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700"
-            >
-              View all &rarr;
-            </Link>
-          </div>
 
-          <div className="space-y-2.5">
-            {recentIssues.length === 0 ? (
-              <div className="text-center py-6 text-xs text-slate-400">No issues found.</div>
-            ) : (
-              recentIssues.map((issue) => {
-                const priorityClass = PRIORITY_BADGE[issue.priority] || PRIORITY_BADGE.MEDIUM;
-                const statusClass = STATUS_PILL[issue.status] || STATUS_PILL.OPEN;
+            <div className="space-y-2">
+              {recentIssues.length === 0 ? (
+                <div className="text-center py-10 text-xs text-slate-400">
+                  <IconBug className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-1" />
+                  No issues found in active sprint.
+                </div>
+              ) : (
+                recentIssues.map((issue) => {
+                  const priorityClass = PRIORITY_BADGE[issue.priority] || PRIORITY_BADGE.MEDIUM;
+                  const statusClass = STATUS_PILL[issue.status] || STATUS_PILL.OPEN;
 
-                return (
-                  <div
-                    key={issue.id}
-                    onClick={() => setSelectedIssue(issue)}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-[11px] font-mono font-bold text-slate-500 shrink-0">
-                        {issue.key}
-                      </span>
-                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${priorityClass}`}>
-                        {issue.priority}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-800 truncate hover:text-blue-600">
-                        {issue.title}
-                      </span>
+                  return (
+                    <div
+                      key={issue.id}
+                      onClick={() => setSelectedIssue(issue)}
+                      className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100/90 hover:border-indigo-200 hover:bg-indigo-50/20 transition-all duration-150 cursor-pointer shadow-subtle"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-[11px] font-mono font-bold text-slate-500 group-hover:text-indigo-600 transition-colors shrink-0">
+                          {issue.key || `ISSUE-${issue.id}`}
+                        </span>
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${priorityClass}`}>
+                          {issue.priority}
+                        </span>
+                        <span className="text-xs font-bold text-slate-800 truncate group-hover:text-slate-900">
+                          {issue.title}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusClass}`}>
+                          {issue.status.replace('_', ' ')}
+                        </span>
+                        {issue.assignee && (
+                          <div
+                            title={issue.assignee.name}
+                            className="w-6 h-6 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-700"
+                          >
+                            {issue.assignee.initials || issue.assignee.name?.charAt(0) || 'U'}
+                          </div>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusClass}`}>
-                        {issue.status.replace('_', ' ')}
-                      </span>
-                      {issue.assignee && (
-                        <div
-                          title={issue.assignee.name}
-                          className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-700"
-                        >
-                          {issue.assignee.initials}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
 
         {/* Right: Live Activity Stream */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-5">
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Live Activity</h3>
-              <p className="text-[11px] text-slate-400">Real-time team audit trail</p>
+              <h3 className="text-sm font-bold text-slate-900">Live Activity Trail</h3>
+              <p className="text-[11px] text-slate-400">WebSocket synced team audit trail</p>
             </div>
             <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live
+              Live Feed
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
             {activityStream.length === 0 ? (
-              <div className="text-center py-6 text-xs text-slate-400">No recent activity logs.</div>
+              <div className="text-center py-10 text-xs text-slate-400">
+                <IconClock className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-1" />
+                No recent activity logs recorded yet.
+              </div>
             ) : (
               activityStream.map((item) => (
-                <div key={item.id} className="flex items-start gap-3 text-xs">
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-[10px] text-slate-700 shrink-0 mt-0.5">
-                    {item.initials}
+                <div
+                  key={item.id}
+                  className="flex items-start gap-3 text-xs p-2.5 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-100"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-[10px] text-white shrink-0 shadow-2xs mt-0.5">
+                    {item.initials || 'U'}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-slate-700 leading-snug">
-                      <strong className="text-slate-900">{item.user_name}</strong>{' '}
+                    <p className="text-slate-700 leading-relaxed">
+                      <strong className="text-slate-900 font-bold">{item.user_name}</strong>{' '}
                       {item.details || item.action}
                     </p>
-                    <span className="text-[10px] text-slate-400 font-medium">
+                    <span className="text-[10px] text-slate-400 font-medium mt-0.5 block">
                       {item.time_ago}
                     </span>
                   </div>
@@ -181,15 +203,21 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
-
       </div>
 
       {/* 3. Bottom Section: Team Workload */}
-      <div className="mb-6">
+      <div className="pt-2">
         <div className="flex items-center justify-between mb-3.5">
-          <h3 className="text-sm font-bold text-slate-900">Team Workload Distribution</h3>
-          <Link to="/team" className="text-xs font-semibold text-blue-600 hover:text-blue-700">
-            Manage team &rarr;
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Sprint Workload Distribution</h3>
+            <p className="text-xs text-slate-400">Real-time developer allocation & active bug capacity</p>
+          </div>
+          <Link
+            to="/team"
+            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition"
+          >
+            <span>Manage team</span>
+            <IconChevronRight className="w-3 h-3" />
           </Link>
         </div>
         <WorkloadGrid workload={workload} />

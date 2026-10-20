@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
+import { IconPaperclip, IconTrash, IconClose, IconDownload, IconClock } from '../common/Icons';
 
 const formatSize = (bytes = 0) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-// ইউআরএল ঠিক করার হেল্পার
 const getFileUrl = (path) => {
   if (!path) return '';
   if (path.startsWith('https://res.cloudinary.com')) return path;
@@ -81,10 +81,12 @@ export default function AttachmentUpload({ issueId }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-bold tracking-[.12em] text-slate-500">
-          ATTACHMENTS{' '}
-          <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs tracking-normal font-semibold text-slate-700">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+        <h3 className="text-xs font-bold tracking-[.1em] text-slate-500 uppercase flex items-center gap-1.5">
+          <IconPaperclip className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Attachments & Screenshots</span>
+          <span className="rounded-full bg-slate-100 px-2 py-0.2 text-[11px] font-bold text-slate-700 border border-slate-200">
             {files.length}
           </span>
         </h3>
@@ -92,10 +94,10 @@ export default function AttachmentUpload({ issueId }) {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50/50 shadow-xs transition disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50/30 shadow-xs transition disabled:opacity-50 cursor-pointer"
         >
-          <span>📎</span>
-          {uploading ? 'Uploading…' : '+ Add File'}
+          <IconPaperclip className="w-3.5 h-3.5" />
+          <span>{uploading ? 'Uploading…' : '+ Attach File'}</span>
         </button>
         <input
           ref={inputRef}
@@ -106,20 +108,21 @@ export default function AttachmentUpload({ issueId }) {
         />
       </div>
 
-      <p className="text-[11px] text-slate-400">Screenshots, PDF, text logs, or ZIP · max 10 MB</p>
+      <p className="text-[11px] text-slate-400">Screenshots, error traces, or diagnostic dumps · max 10 MB</p>
 
       {loading ? (
-        <p className="text-xs text-slate-400">Loading attachments…</p>
+        <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+          <IconClock className="w-4 h-4 animate-spin text-indigo-500" />
+          <span>Loading attachments…</span>
+        </div>
       ) : files.length === 0 ? (
-        <div className="p-4 border-2 border-dashed border-slate-200 rounded-xl text-center bg-slate-50/50">
-          <p className="text-xs text-slate-500">No attachments uploaded yet.</p>
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="text-xs text-blue-600 font-semibold hover:underline mt-1 cursor-pointer"
-          >
-            Click here to attach a screenshot or log file
-          </button>
+        <div
+          onClick={() => inputRef.current?.click()}
+          className="p-5 border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-2xl text-center bg-slate-50/50 hover:bg-indigo-50/20 transition cursor-pointer"
+        >
+          <IconPaperclip className="w-6 h-6 mx-auto text-slate-400 mb-1.5 stroke-1" />
+          <p className="text-xs font-bold text-slate-700">No attachments uploaded yet</p>
+          <p className="text-[11px] text-indigo-600 font-semibold mt-0.5">Click to browse or drop files here</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -130,15 +133,15 @@ export default function AttachmentUpload({ issueId }) {
             return (
               <div
                 key={file.id}
-                className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 shadow-xs transition group"
+                className="flex items-center gap-3 p-3 rounded-xl border border-slate-200/90 bg-white hover:border-indigo-200 shadow-subtle transition group"
               >
-                {/* Thumbnail / Icon */}
+                {/* Thumbnail */}
                 {isImg ? (
                   <button
                     type="button"
                     onClick={() => setPreviewFile(file)}
-                    className="shrink-0 relative overflow-hidden rounded-lg border border-slate-200 h-12 w-12 bg-slate-100 hover:opacity-90 transition cursor-pointer"
-                    title="Click to view full image"
+                    className="shrink-0 relative overflow-hidden rounded-lg border border-slate-200 h-11 w-11 bg-slate-100 hover:opacity-90 transition cursor-pointer"
+                    title="Click to view image"
                   >
                     <img
                       src={url}
@@ -157,14 +160,14 @@ export default function AttachmentUpload({ issueId }) {
                     />
                   </button>
                 ) : (
-                  <div className="shrink-0 h-12 w-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-lg">
-                    📄
+                  <div className="shrink-0 h-11 w-11 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xs font-bold text-indigo-700">
+                    DOC
                   </div>
                 )}
 
                 {/* File Details */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-slate-800 truncate" title={file.name}>
+                  <p className="text-xs font-bold text-slate-800 truncate" title={file.name}>
                     {file.name}
                   </p>
                   <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(file.size)}</p>
@@ -174,18 +177,19 @@ export default function AttachmentUpload({ issueId }) {
                       <button
                         type="button"
                         onClick={() => setPreviewFile(file)}
-                        className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
                       >
-                        👁️ View Image
+                        Preview Image
                       </button>
                     ) : (
                       <a
                         href={url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1 cursor-pointer"
                       >
-                        📥 Open / Download
+                        <IconDownload className="w-3 h-3" />
+                        <span>Download</span>
                       </a>
                     )}
                   </div>
@@ -197,9 +201,9 @@ export default function AttachmentUpload({ issueId }) {
                   onClick={() => remove(file)}
                   disabled={removing.includes(file.id)}
                   title="Remove attachment"
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 transition disabled:opacity-50 cursor-pointer"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition disabled:opacity-50 cursor-pointer"
                 >
-                  {removing.includes(file.id) ? '…' : '🗑️'}
+                  <IconTrash className="w-4 h-4" />
                 </button>
               </div>
             );
@@ -207,21 +211,21 @@ export default function AttachmentUpload({ issueId }) {
         </div>
       )}
 
-      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200">{error}</p>}
 
-      {/* Lightbox Image Preview Modal */}
+      {/* Lightbox Modal */}
       {previewFile && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 animate-fade-in"
           onClick={() => setPreviewFile(null)}
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl p-4 shadow-2xl flex flex-col items-center"
+            className="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl p-4 shadow-elevated flex flex-col items-center border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-full flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-800 truncate max-w-md">
+                <span className="text-xs font-bold text-slate-900 truncate max-w-md">
                   {previewFile.name}
                 </span>
                 <span className="text-[11px] text-slate-400">
@@ -234,16 +238,17 @@ export default function AttachmentUpload({ issueId }) {
                   target="_blank"
                   rel="noreferrer"
                   download={previewFile.name}
-                  className="text-xs text-blue-600 hover:underline font-semibold mr-2"
+                  className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-bold mr-2"
                 >
-                  Download Original ↗
+                  <IconDownload className="w-3.5 h-3.5" />
+                  <span>Download Original</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => setPreviewFile(null)}
-                  className="h-8 w-8 grid place-items-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition cursor-pointer"
+                  className="h-8 w-8 grid place-items-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                 >
-                  ✕
+                  <IconClose className="w-4 h-4" />
                 </button>
               </div>
             </div>

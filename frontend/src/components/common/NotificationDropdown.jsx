@@ -1,0 +1,222 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { IconBell, IconCheck, IconTrash, IconBug, IconMessage, IconCheckCircle, IconClock } from './Icons';
+
+const INITIAL_NOTIFICATIONS = [
+  {
+    id: 1,
+    type: 'status_change',
+    title: 'Issue Status Updated',
+    message: 'ISSUE-104 moved to RESOLVED by QA Tester',
+    time: '5m ago',
+    read: false,
+    icon: 'status',
+  },
+  {
+    id: 2,
+    type: 'comment',
+    title: 'New Comment',
+    message: 'Wasi commented: "Fixed the auth cookie expiration bug."',
+    time: '24m ago',
+    read: false,
+    icon: 'comment',
+  },
+  {
+    id: 3,
+    type: 'assignment',
+    title: 'Issue Assigned to You',
+    message: 'Hasib assigned ISSUE-108 (PostgreSQL Burndown Query)',
+    time: '1h ago',
+    read: true,
+    icon: 'assign',
+  },
+  {
+    id: 4,
+    type: 'report',
+    title: 'Sprint Report Ready',
+    message: 'Sprint 1 milestone PDF report generated successfully.',
+    time: '2h ago',
+    read: true,
+    icon: 'report',
+  },
+];
+
+export default function NotificationDropdown() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [filter, setFilter] = useState('all'); // 'all' | 'unread'
+  const dropdownRef = useRef(null);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const markAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const clearAll = () => {
+    setNotifications([]);
+  };
+
+  const markItemRead = (id) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const filtered = filter === 'unread' ? notifications.filter((n) => !n.read) : notifications;
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        title="Notifications"
+        aria-label="Notifications"
+      >
+        <IconBell className="w-5 h-5" />
+        {unreadCount > 0 && (
+          <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-elevated border border-slate-200/90 z-50 overflow-hidden animate-fade-in">
+          {/* Header */}
+          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
+              {unreadCount > 0 && (
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100">
+                  {unreadCount} new
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+                >
+                  Mark all read
+                </button>
+              )}
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="text-xs text-slate-400 hover:text-rose-600 font-medium cursor-pointer"
+                  title="Clear all"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="px-3 pt-2 pb-1 border-b border-slate-100 flex gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setFilter('all')}
+              className={`px-3 py-1 rounded-lg font-semibold transition ${
+                filter === 'all'
+                  ? 'bg-slate-100 text-slate-900'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              All ({notifications.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter('unread')}
+              className={`px-3 py-1 rounded-lg font-semibold transition ${
+                filter === 'unread'
+                  ? 'bg-indigo-50 text-indigo-700 font-bold'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Unread ({unreadCount})
+            </button>
+          </div>
+
+          {/* List items */}
+          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+            {filtered.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400">
+                <IconBell className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-1" />
+                No {filter === 'unread' ? 'unread ' : ''}notifications
+              </div>
+            ) : (
+              filtered.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => markItemRead(item.id)}
+                  className={`p-3.5 flex items-start gap-3 hover:bg-slate-50 transition cursor-pointer ${
+                    !item.read ? 'bg-indigo-50/20' : ''
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs mt-0.5 ${
+                      item.icon === 'status'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : item.icon === 'comment'
+                        ? 'bg-indigo-100 text-indigo-700'
+                        : item.icon === 'assign'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-purple-100 text-purple-700'
+                    }`}
+                  >
+                    {item.icon === 'status' ? (
+                      <IconCheckCircle className="w-4 h-4" />
+                    ) : item.icon === 'comment' ? (
+                      <IconMessage className="w-4 h-4" />
+                    ) : (
+                      <IconBug className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-xs font-bold text-slate-900 truncate">
+                        {item.title}
+                      </p>
+                      <span className="text-[10px] text-slate-400 shrink-0 font-medium">
+                        {item.time}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2 mt-0.5 leading-relaxed">
+                      {item.message}
+                    </p>
+                  </div>
+                  {!item.read && (
+                    <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0 mt-1.5" />
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="p-2.5 bg-slate-50/80 border-t border-slate-100 text-center">
+            <span className="text-[11px] text-slate-400 font-medium">
+              Real-time workspace sync active
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

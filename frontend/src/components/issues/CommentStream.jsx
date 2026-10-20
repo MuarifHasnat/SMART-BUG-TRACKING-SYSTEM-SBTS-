@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { api } from '../../services/api';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useAuth } from '../../context/AuthContext';
+import { IconMessage, IconClock, IconUser } from '../common/Icons';
 
 const initials = (name = '') =>
   name
@@ -19,17 +20,15 @@ const roleName = (role = '') =>
     .toLowerCase()
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-// নামের প্রথম অক্ষর দিয়ে সহজ ও সুন্দর অবতার কালার নির্ধারণ
-const getAvatarColor = (name = '') => {
-  const colors = [
-    'bg-indigo-100 text-indigo-700 border-indigo-200',
-    'bg-blue-100 text-blue-700 border-blue-200',
-    'bg-purple-100 text-purple-700 border-purple-200',
-    'bg-emerald-100 text-emerald-700 border-emerald-200',
-    'bg-amber-100 text-amber-700 border-amber-200',
+const getAvatarGradient = (name = '') => {
+  const gradients = [
+    'from-indigo-500 to-purple-600',
+    'from-blue-500 to-cyan-600',
+    'from-emerald-500 to-teal-600',
+    'from-amber-500 to-orange-600',
   ];
   const charCode = (name || '').charCodeAt(0) || 0;
-  return colors[charCode % colors.length];
+  return gradients[charCode % gradients.length];
 };
 
 export default function CommentStream({ issueId }) {
@@ -56,7 +55,7 @@ export default function CommentStream({ issueId }) {
     };
   }, [issueId]);
 
-  // রিয়েল-টাইম WebSocket লিসেনার (নতুন কমেন্ট এলে সাথে সাথে যোগ হবে)
+  // রিয়েল-টাইম WebSocket লিসেনার
   useEffect(() => {
     if (!echo || !issueId) return undefined;
     const channel = echo.private(`issue.${issueId}`);
@@ -95,21 +94,25 @@ export default function CommentStream({ issueId }) {
 
   return (
     <section className="space-y-4">
-      {/* হেডার ও কমেন্ট কাউন্টার */}
-      <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-        <h3 className="text-xs font-bold tracking-[.12em] text-slate-500 uppercase">
-          💬 Activity & Discussion
+      {/* Header */}
+      <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 className="text-xs font-bold tracking-[.1em] text-slate-500 uppercase flex items-center gap-1.5">
+          <IconMessage className="w-3.5 h-3.5 text-indigo-500" />
+          <span>Discussion & Activity Trail</span>
         </h3>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 border border-slate-200">
+        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
           {comments.length}
         </span>
       </div>
 
-      {/* কমেন্ট তালিকা */}
+      {/* Comment list */}
       {loading ? (
-        <p className="text-xs text-slate-400 py-2">Loading discussion thread…</p>
+        <div className="py-4 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+          <IconClock className="w-4 h-4 animate-spin text-indigo-500" />
+          <span>Loading discussion thread…</span>
+        </div>
       ) : comments.length === 0 ? (
-        <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-xs text-slate-500 text-center">
+        <div className="rounded-2xl bg-slate-50 border border-slate-100 p-6 text-xs text-slate-400 text-center">
           No comments yet. Start the conversation with your team.
         </div>
       ) : (
@@ -117,27 +120,28 @@ export default function CommentStream({ issueId }) {
           {comments.map((comment) => {
             const authorName = comment.user?.name || 'Team member';
             const authorRole = roleName(comment.user?.role);
-            const avatarColor = getAvatarColor(authorName);
 
             return (
               <article key={comment.id} className="flex gap-3 items-start">
-                {/* ইউজার অবতার */}
+                {/* Avatar */}
                 <div
-                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-bold ${avatarColor}`}
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-tr ${getAvatarGradient(
+                    authorName
+                  )} text-white text-xs font-bold shadow-2xs mt-0.5`}
                 >
                   {initials(authorName)}
                 </div>
 
-                {/* কমেন্ট বাবল */}
-                <div className="min-w-0 flex-1 rounded-2xl border border-slate-200/90 bg-slate-50/70 px-4 py-3 shadow-xs">
+                {/* Comment bubble */}
+                <div className="min-w-0 flex-1 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-subtle">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                    <strong className="text-xs font-bold text-slate-800">{authorName}</strong>
+                    <strong className="text-xs font-bold text-slate-900">{authorName}</strong>
                     {authorRole && (
-                      <span className="rounded-md bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <span className="rounded-md bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
                         {authorRole}
                       </span>
                     )}
-                    <time className="ml-auto text-[10px] text-slate-400">
+                    <time className="ml-auto text-[10px] text-slate-400 font-medium">
                       {comment.created_at
                         ? new Date(comment.created_at).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -149,8 +153,8 @@ export default function CommentStream({ issueId }) {
                     </time>
                   </div>
 
-                  {/* কমেন্ট টেক্সট (Markdown সাপোর্টেড) */}
-                  <div className="prose prose-sm max-w-none break-words text-xs text-slate-700 leading-relaxed">
+                  {/* Comment markdown text */}
+                  <div className="prose prose-sm max-w-none break-words text-xs text-slate-700 leading-relaxed font-normal">
                     <ReactMarkdown>{comment.body || ''}</ReactMarkdown>
                   </div>
                 </div>
@@ -160,11 +164,15 @@ export default function CommentStream({ issueId }) {
         </div>
       )}
 
-      {error && <p role="alert" className="text-xs text-red-600 bg-red-50 p-2 rounded-lg border border-red-200">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+          {error}
+        </p>
+      )}
 
-      {/* কমেন্ট করার ফর্ম */}
+      {/* New comment input */}
       <form onSubmit={submit} className="flex items-start gap-3 pt-2">
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-2xs">
           {initials(user?.name)}
         </div>
         <div className="min-w-0 flex-1">
@@ -174,16 +182,16 @@ export default function CommentStream({ issueId }) {
             onChange={(event) => setBody(event.target.value)}
             rows={3}
             maxLength={10000}
-            placeholder="Add a comment… (Markdown is supported like **bold**, `code`)"
-            className="w-full resize-y rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 bg-white"
+            placeholder="Add an engineering note or reply… (Markdown is supported)"
+            className="w-full resize-y rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 bg-white transition leading-relaxed"
           />
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-[10px] text-slate-400">💡 Press Comment to send</span>
+            <span className="text-[10px] text-slate-400">Markdown enabled (**bold**, `code`)</span>
             <button
               disabled={sending || !body.trim()}
-              className="rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition cursor-pointer"
+              className="rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50 transition cursor-pointer shadow-xs shadow-indigo-600/20"
             >
-              {sending ? 'Posting…' : 'Comment'}
+              {sending ? 'Posting…' : 'Post Comment'}
             </button>
           </div>
         </div>

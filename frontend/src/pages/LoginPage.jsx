@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('admin@sbts.local');
@@ -20,7 +21,7 @@ export default function LoginPage() {
       } else {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ email: loginEmail, password: loginPassword }),
         });
         const data = await res.json();
@@ -48,28 +49,47 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 w-full max-w-md p-8">
-        <p className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-1">
-          WELCOME BACK
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">Sign in to your workspace</h1>
-        <p className="text-xs text-slate-500 mt-1 mb-5">
-          Select a role demo or enter your credentials.
-        </p>
-
-        {/* 1-Click Quick Demo Login for Sir / Presentation */}
-        <div className="mb-6 p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
-          <p className="text-xs font-semibold text-slate-700 mb-2.5 flex items-center justify-between">
-            <span>⚡ 1-Click Demo Login (Role-Based):</span>
-            <span className="text-[10px] text-blue-600 font-normal">No password needed</span>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/30 flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl shadow-elevated border border-slate-200/90 w-full max-w-md p-8 sm:p-10 animate-fade-in">
+        {/* Brand Logo & Header */}
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">
+            <IconBug className="w-6 h-6" />
+          </div>
+          <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
+            Smart Bug Tracking System
+          </span>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-2">
+            Welcome to SBTS
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Enterprise defect management with real-time sync
           </p>
-          <div className="grid grid-cols-3 gap-2">
+        </div>
+
+        {/* 1-Click Role Demo Switcher */}
+        <div className="mb-6 p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-2.5">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>1-Click Role Login:</span>
+            </span>
+            <span className="text-[10px] text-slate-400 font-normal">Pre-seeded accounts</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleQuickDemo('admin@sbts.local')}
+              className="py-2 px-2 text-center bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
+            >
+              🛡️ Admin
+            </button>
             <button
               type="button"
               disabled={loading}
               onClick={() => handleQuickDemo('manager@sbts.local')}
-              className="py-2 px-1 text-center bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg text-xs font-semibold transition"
+              className="py-2 px-2 text-center bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
             >
               👔 Manager
             </button>
@@ -77,7 +97,7 @@ export default function LoginPage() {
               type="button"
               disabled={loading}
               onClick={() => handleQuickDemo('developer@sbts.local')}
-              className="py-2 px-1 text-center bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-xs font-semibold transition"
+              className="py-2 px-2 text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
             >
               💻 Developer
             </button>
@@ -85,7 +105,7 @@ export default function LoginPage() {
               type="button"
               disabled={loading}
               onClick={() => handleQuickDemo('tester@sbts.local')}
-              className="py-2 px-1 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold transition"
+              className="py-2 px-2 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
             >
               🧪 QA Tester
             </button>
@@ -93,54 +113,58 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Email Address
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Password
+            </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition shadow-sm disabled:opacity-50"
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-card shadow-indigo-600/25 disabled:opacity-50 cursor-pointer"
           >
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? 'Signing in…' : 'Sign in to Workspace'}
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400 mt-4">
-          Default seed password: password123
+        <p className="text-center text-[11px] text-slate-400 mt-4">
+          Default seed password: <span className="font-mono font-bold text-slate-600">password123</span>
         </p>
 
-        {/* Notun Sign Up Link */}
+        {/* Sign up link */}
         <div className="mt-5 pt-4 border-t border-slate-100 text-center">
           <Link
             to="/register"
-            className="inline-block w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition"
+            className="inline-block w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow-card"
           >
-            Create New Account (Choose Role) →
+            Create New Account & Choose Role →
           </Link>
         </div>
       </div>

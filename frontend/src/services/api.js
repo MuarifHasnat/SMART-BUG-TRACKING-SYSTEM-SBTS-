@@ -19,19 +19,46 @@ export async function api(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(path.startsWith('/api') ? path : `/api${path}`, { ...options, headers });
-  const payload = response.status === 204 ? null : await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = new Error(payload?.message || `Request failed (${response.status})`);
-    error.status = response.status;
-    error.errors = payload?.errors || {};
-    throw error;
+  let timeoutId = null;
+  let signal = options.signal;
+  if (!signal) {
+    const controller = new AbortController();
+    signal = controller.signal;
+    timeoutId = setTimeout(() => controller.abort(), options.timeout || 8000);
   }
-  return payload;
+
+  try {
+    const response = await fetch(path.startsWith('/api') ? path : `/api${path}`, {
+      ...options,
+      headers,
+      signal,
+    });
+    const payload = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status === 401) {
+        setToken(null);
+      }
+      const error = new Error(payload?.message || `Request failed (${response.status})`);
+      error.status = response.status;
+      error.errors = payload?.errors || {};
+      throw error;
+    }
+    return payload;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Network request timed out. Please check that the backend server is running.');
+    }
+    throw err;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 export const authApi = {
-  login: (credentials) => api('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
-  logout: () => api('/auth/logout', { method: 'POST' }),
-  me: () => api('/auth/me'),
+  login: (credentials, options = {}) =>
+    api('/auth/login', { method: 'POST', body: JSON.stringify(credentials), timeout: 6000, ...options }),
+  logout: (options = {}) =>
+    api('/auth/logout', { method: 'POST', timeout: 4000, ...options }),
+  me: (options = {}) =>
+    api('/auth/me', { timeout: 4000, ...options }),
 };
