@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiUrl } from '../services/api';
 import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
 
 export default function LoginPage() {
@@ -19,7 +20,7 @@ export default function LoginPage() {
       if (auth && auth.login) {
         await auth.login({ email: loginEmail, password: loginPassword });
       } else {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ email: loginEmail, password: loginPassword }),

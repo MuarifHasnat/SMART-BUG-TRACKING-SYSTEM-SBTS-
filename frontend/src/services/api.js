@@ -1,4 +1,10 @@
 const TOKEN_KEY = 'sbts_token';
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export function apiUrl(path) {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
 
 export function getToken() {
   return window.localStorage.getItem(TOKEN_KEY);
@@ -28,7 +34,7 @@ export async function api(path, options = {}) {
   }
 
   try {
-    const response = await fetch(path.startsWith('/api') ? path : `/api${path}`, {
+    const response = await fetch(apiUrl(path.startsWith('/api') ? path : `/api${path}`), {
       ...options,
       headers,
       signal,

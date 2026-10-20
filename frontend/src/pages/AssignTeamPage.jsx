@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IconBug, IconClock, IconPlus, IconTrash, IconChevronRight } from '../components/common/Icons';
+import { apiUrl } from '../services/api';
 
 export default function AssignTeamPage() {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export default function AssignTeamPage() {
   const token = localStorage.getItem('auth_token');
 
   useEffect(() => {
-    fetch('/api/users', {
+    fetch(apiUrl('/api/users'), {
       headers: {
         Accept: 'application/json',
         Authorization: `Bearer ${token}`,
@@ -64,7 +65,7 @@ export default function AssignTeamPage() {
     );
 
     try {
-      const res = await fetch(`/api/projects/${projectId}/members`, {
+      const res = await fetch(apiUrl(`/api/projects/${projectId}/members`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

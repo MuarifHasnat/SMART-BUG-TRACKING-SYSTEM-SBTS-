@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
+import { apiUrl } from '../services/api';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

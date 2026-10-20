@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconBug, IconClock, IconChevronRight } from '../components/common/Icons';
+import { apiUrl } from '../services/api';
 
 export default function CreateProjectPage() {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function CreateProjectPage() {
     const token = localStorage.getItem('auth_token');
 
     try {
-      const res = await fetch('/api/projects', {
+      const res = await fetch(apiUrl('/api/projects'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

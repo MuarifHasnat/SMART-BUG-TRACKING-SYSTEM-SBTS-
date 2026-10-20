@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { api } from '../../services/api';
+import { api, API_BASE_URL } from '../../services/api';
 import { IconPaperclip, IconTrash, IconClose, IconDownload, IconClock } from '../common/Icons';
 
 const formatSize = (bytes = 0) =>
@@ -13,7 +13,7 @@ const getFileUrl = (path) => {
 
   if (path.includes('/storage/')) {
     const rel = path.substring(path.indexOf('/storage/'));
-    return `http://127.0.0.1:8000${rel}`;
+    return `${API_BASE_URL}${rel}`;
   }
   return path;
 };

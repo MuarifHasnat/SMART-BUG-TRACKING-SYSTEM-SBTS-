@@ -1,4 +1,4 @@
-import { api, getToken } from './api';
+import { api, apiUrl, getToken } from './api';
 
 /**
  * Fetch Executive Dashboard metrics, workload distribution, recent issues, and live activity.
@@ -24,7 +24,7 @@ export async function exportSprintPdf(projectId = 1) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api/reports/sprint/pdf?project_id=${projectId}`, {
+  const response = await fetch(apiUrl(`/api/reports/sprint/pdf?project_id=${projectId}`), {
     method: 'GET',
     headers,
   });

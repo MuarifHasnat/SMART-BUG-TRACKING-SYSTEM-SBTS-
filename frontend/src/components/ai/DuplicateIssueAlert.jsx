@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiUrl } from '../../services/api';
 
 export const DuplicateIssueAlert = ({ title, projectId }) => {
   const [duplicates, setDuplicates] = useState([]);
@@ -13,7 +14,7 @@ export const DuplicateIssueAlert = ({ title, projectId }) => {
     const timer = setTimeout(async () => {
       setChecking(true);
       try {
-        const res = await fetch(`/api/issues/check-duplicate?title=${encodeURIComponent(title)}&project_id=${projectId}`);
+        const res = await fetch(apiUrl(`/api/issues/check-duplicate?title=${encodeURIComponent(title)}&project_id=${projectId}`));
         const data = await res.json();
         setDuplicates(data.duplicates || []);
       } catch (err) {

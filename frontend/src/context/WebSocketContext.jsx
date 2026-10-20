@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { getToken } from '../services/api';
+import { apiUrl, getToken } from '../services/api';
 
 const WebSocketContext = createContext(null);
 
@@ -23,7 +23,7 @@ export const WebSocketProvider = ({ children }) => {
         wssPort: Number(import.meta.env.VITE_REVERB_PORT || 443),
         forceTLS: (import.meta.env.VITE_REVERB_SCHEME || 'http') === 'https',
         enabledTransports: ['ws', 'wss'],
-        authEndpoint: '/api/broadcasting/auth',
+        authEndpoint: apiUrl('/api/broadcasting/auth'),
         auth: { headers: { Authorization: `Bearer ${getToken() || ''}`, Accept: 'application/json' } },
       });
       setEcho(instance);
