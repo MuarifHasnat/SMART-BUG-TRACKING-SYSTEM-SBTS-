@@ -19,7 +19,7 @@ import {
 
 export default function BoardPage() {
   const { user } = useAuth();
-  const { columns, loading, moveIssue, createIssue, updateIssue } = useKanban(1);
+  const { columns, loading, moveIssue, createIssue, updateIssue, deleteIssue } = useKanban(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [filterMyTasks, setFilterMyTasks] = useState(false);
@@ -288,6 +288,10 @@ export default function BoardPage() {
           onUpdated={(updated) => {
             updateIssue(updated);
             setSelectedIssue(updated);
+          }}
+          onDeleted={(deletedId) => {
+            deleteIssue(deletedId);
+            setSelectedIssue(null);
           }}
         />
       )}

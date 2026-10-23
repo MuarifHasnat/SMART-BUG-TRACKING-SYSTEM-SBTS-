@@ -78,7 +78,20 @@ export default function ListPage() {
           <span className="text-xs text-slate-400 mt-1">Retrieving all sprint defect records</span>
         </div>
       ) : (
-        <IssueTable issues={issues} onSelectIssue={setSelectedIssue} />
+        <IssueTable
+          issues={issues}
+          onSelectIssue={setSelectedIssue}
+          onDeleteIssue={async (issueId, title) => {
+            if (!window.confirm(`Permanently delete "${title}"? This cannot be undone.`)) return;
+            try {
+              await api(`/issues/${issueId}`, { method: 'DELETE' });
+              setIssues((current) => current.filter((i) => i.id !== issueId));
+              if (selectedIssue?.id === issueId) setSelectedIssue(null);
+            } catch (err) {
+              alert(`Could not delete issue: ${err.message}`);
+            }
+          }}
+        />
       )}
 
       {/* Drawer */}
@@ -91,6 +104,10 @@ export default function ListPage() {
               current.map((issue) => (issue.id === updated.id ? updated : issue))
             );
             setSelectedIssue(updated);
+          }}
+          onDeleted={(deletedId) => {
+            setIssues((current) => current.filter((issue) => issue.id !== deletedId));
+            setSelectedIssue(null);
           }}
         />
       )}

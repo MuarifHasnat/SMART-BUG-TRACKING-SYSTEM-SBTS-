@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import CommentStream from './CommentStream';
 import AttachmentUpload from './AttachmentUpload';
 import AiDebugAssistant from '../ai/AiDebugAssistant';
@@ -11,6 +12,7 @@ import {
   IconUser,
   IconClock,
   IconShield,
+  IconTrash,
 } from '../common/Icons';
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -27,14 +29,21 @@ const date = (value) =>
       })
     : '—';
 
-export default function IssueDetailsDrawer({ issue, onClose, onUpdated }) {
+export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDeleted }) {
   if (!issue) return null;
 
+  const { user } = useAuth();
   const [users, setUsers] = useState([]);
   const [description, setDescription] = useState(issue?.description || '');
   const [editingDescription, setEditingDescription] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
+
+  const userRole = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
+  const canDelete =
+    ['ADMIN', 'PROJECT_MANAGER'].includes(userRole) ||
+    (user && (user.id === issue.reporter_id || user.id === issue.reporter?.id));
 
   useEffect(() => {
     const onKeyDown = (event) => event.key === 'Escape' && onClose();
@@ -66,6 +75,23 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated }) {
     if (await update({ description })) setEditingDescription(false);
   }
 
+  async function handleDeleteIssue() {
+    const issueKey = issue.key || `ISSUE-${issue.id}`;
+    if (!window.confirm(`Are you sure you want to permanently delete "${issue.title}" (${issueKey})? This cannot be undone.`)) {
+      return;
+    }
+    setDeleting(true);
+    setError('');
+    try {
+      await api(`/issues/${issue.id}`, { method: 'DELETE' });
+      onDeleted?.(issue.id);
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Failed to delete issue.');
+      setDeleting(false);
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs animate-fade-in"
@@ -92,14 +118,30 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated }) {
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close issue details"
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition cursor-pointer"
-          >
-            <IconClose className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {canDelete && (
+              <button
+                type="button"
+                onClick={handleDeleteIssue}
+                disabled={deleting}
+                title="Delete Issue"
+                aria-label="Delete issue"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 rounded-xl transition cursor-pointer disabled:opacity-50"
+              >
+                <IconTrash className="w-3.5 h-3.5" />
+                <span>{deleting ? 'Deleting…' : 'Delete'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close issue details"
+              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition cursor-pointer"
+            >
+              <IconClose className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         {/* Drawer Body Grid */}
@@ -272,6 +314,24 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated }) {
                 <span className="text-slate-600 mt-0.5 block">{date(issue.updated_at)}</span>
               </div>
             </div>
+
+            {/* Danger Zone: Delete Issue */}
+            {canDelete && (
+              <div className="pt-4 border-t border-slate-200">
+                <span className="mb-2 block text-[10px] font-bold tracking-[.1em] text-rose-500 uppercase">
+                  Danger Zone
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDeleteIssue}
+                  disabled={deleting}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 rounded-xl transition cursor-pointer disabled:opacity-50"
+                >
+                  <IconTrash className="w-4 h-4" />
+                  <span>{deleting ? 'Deleting Issue…' : 'Delete This Issue'}</span>
+                </button>
+              </div>
+            )}
 
             {error && (
               <p role="alert" className="rounded-xl bg-rose-50 p-2.5 text-xs text-rose-700 border border-rose-200">

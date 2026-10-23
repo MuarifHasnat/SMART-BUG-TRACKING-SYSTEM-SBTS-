@@ -16,16 +16,17 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// প্রজেক্ট তৈরি এবং ডেভেলপার অ্যাসাইন করার রাউট
 Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::get('/', [ProjectController::class, 'index']);
     Route::post('/', [ProjectController::class, 'store']);
     Route::post('/{project}/members', [ProjectController::class, 'assignMembers']);
+    Route::delete('/{project}', [ProjectController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->prefix('issues/{issue}/comments')->group(function () {
     Route::get('/', [CommentController::class, 'index']);
     Route::post('/', [CommentController::class, 'store'])->middleware('throttle:30,1');
+    Route::delete('/{comment}', [CommentController::class, 'destroy']);
 });
 
 Route::middleware('auth:sanctum')->get('/users', function () {

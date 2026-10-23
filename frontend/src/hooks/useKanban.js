@@ -218,5 +218,23 @@ export const useKanban = (projectId = 1) => {
     });
   };
 
-  return { columns, loading, moveIssue, createIssue, updateIssue };
+  const deleteIssue = async (issueId) => {
+    // 1. Optimistic removal from board state
+    setColumns((previous) => {
+      const next = {};
+      Object.keys(previous).forEach((status) => {
+        next[status] = (previous[status] || []).filter((item) => item.id !== issueId);
+      });
+      return next;
+    });
+
+    // 2. Persist deletion on backend
+    try {
+      await api(`/issues/${issueId}`, { method: 'DELETE' });
+    } catch (err) {
+      console.error('Failed to delete issue on backend:', err);
+    }
+  };
+
+  return { columns, loading, moveIssue, createIssue, updateIssue, deleteIssue };
 };

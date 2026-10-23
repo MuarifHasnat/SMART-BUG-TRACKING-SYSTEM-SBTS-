@@ -46,4 +46,22 @@ class CommentController extends Controller
         }
         return response()->json(['data' => $comment], 201);
     }
+
+    public function destroy(Request $request, Issue $issue, Comment $comment): JsonResponse
+    {
+        abort_unless($comment->issue_id === $issue->id, 404, 'Comment not found on this issue.');
+
+        $user = $request->user();
+        $role = $user?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+
+        $isAuthor = (int) $comment->user_id === (int) $user?->id;
+        $isPrivileged = in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true);
+
+        abort_unless($isAuthor || $isPrivileged, 403, 'You do not have permission to delete this comment.');
+
+        $comment->delete();
+
+        return response()->json(['message' => 'Comment deleted successfully.']);
+    }
 }

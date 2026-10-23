@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { api } from '../../services/api';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useAuth } from '../../context/AuthContext';
-import { IconMessage, IconClock, IconUser } from '../common/Icons';
+import { IconMessage, IconClock, IconUser, IconTrash } from '../common/Icons';
 
 const initials = (name = '') =>
   name
@@ -92,6 +92,20 @@ export default function CommentStream({ issueId }) {
     }
   }
 
+  // কমেন্ট ডিলিট করা
+  async function handleDeleteComment(commentId) {
+    if (!window.confirm('Are you sure you want to delete this comment?')) return;
+    setDeletingId(commentId);
+    try {
+      await api(`/issues/${issueId}/comments/${commentId}`, { method: 'DELETE' });
+      setComments((current) => current.filter((item) => item.id !== commentId));
+    } catch (err) {
+      alert(`Could not delete comment: ${err.message}`);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <section className="space-y-4">
       {/* Header */}
@@ -141,16 +155,30 @@ export default function CommentStream({ issueId }) {
                         {authorRole}
                       </span>
                     )}
-                    <time className="ml-auto text-[10px] text-slate-400 font-medium">
-                      {comment.created_at
-                        ? new Date(comment.created_at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            month: 'short',
-                            day: 'numeric',
-                          })
-                        : 'Just now'}
-                    </time>
+                    <div className="ml-auto flex items-center gap-2">
+                      <time className="text-[10px] text-slate-400 font-medium">
+                        {comment.created_at
+                          ? new Date(comment.created_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              month: 'short',
+                              day: 'numeric',
+                            })
+                          : 'Just now'}
+                      </time>
+                      {((['ADMIN', 'PROJECT_MANAGER'].includes(typeof user?.role === 'string' ? user.role : (user?.role?.value || ''))) || (user && (user.id === comment.user_id || user.id === comment.user?.id))) && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteComment(comment.id)}
+                          disabled={deletingId === comment.id}
+                          title="Delete comment"
+                          aria-label="Delete comment"
+                          className="text-slate-400 hover:text-rose-600 transition-colors p-0.5 rounded cursor-pointer disabled:opacity-50"
+                        >
+                          <IconTrash className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Comment markdown text */}

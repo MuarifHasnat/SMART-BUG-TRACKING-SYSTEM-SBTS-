@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Enum;
 use Throwable;
 
@@ -127,5 +128,36 @@ class IssueController extends Controller
             ->get();
 
         return response()->json(['duplicates' => $duplicates]);
+    }
+
+    public function destroy(Request $request, Issue $issue): JsonResponse
+    {
+        $user = $request->user();
+        $role = $user?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+
+        $isReporter = (int) $issue->reporter_id === (int) $user?->id;
+        $isPrivileged = in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true);
+
+        abort_unless($isReporter || $isPrivileged, 403, 'You do not have permission to delete this issue.');
+
+        DB::transaction(function () use ($issue) {
+            // Delete local attachment files from disk
+            foreach ($issue->attachments as $attachment) {
+                $path = parse_url($attachment->path, PHP_URL_PATH) ?: '';
+                $publicPath = parse_url(config('filesystems.disks.public.url'), PHP_URL_PATH) ?: '/storage';
+                $prefix = rtrim($publicPath, '/') . '/';
+                if (str_starts_with($path, $prefix)) {
+                    $relativePath = substr($path, strlen($prefix));
+                    if (str_starts_with($relativePath, 'issue-attachments/') && !str_contains($relativePath, '..')) {
+                        Storage::disk('public')->delete($relativePath);
+                    }
+                }
+            }
+
+            $issue->delete();
+        });
+
+        return response()->json(['message' => 'Issue deleted successfully.']);
     }
 }

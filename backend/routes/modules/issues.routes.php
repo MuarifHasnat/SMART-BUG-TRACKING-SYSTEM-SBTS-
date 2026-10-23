@@ -11,6 +11,7 @@ Route::prefix('issues')->group(function () {
         Route::get('/check-duplicate', [IssueController::class, 'checkDuplicate']);
         Route::patch('/{issue}/status', [IssueController::class, 'updateStatus']);
         Route::patch('/{issue}', [IssueController::class, 'update']);
+        Route::delete('/{issue}', [IssueController::class, 'destroy']);
         Route::get('/{issue}/attachments', [AttachmentController::class, 'index']);
         Route::post('/{issue}/attachments', [AttachmentController::class, 'store']);
         Route::delete('/{issue}/attachments/{attachment}', [AttachmentController::class, 'destroy']);

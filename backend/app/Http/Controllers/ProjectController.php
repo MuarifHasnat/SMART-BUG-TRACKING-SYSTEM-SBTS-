@@ -102,4 +102,17 @@ class ProjectController extends Controller
             'assigned_members' => array_values($assignedUsers),
         ]);
     }
+
+    public function destroy(Request $request, Project $project): JsonResponse
+    {
+        $user = $request->user();
+        $role = $user?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+
+        abort_unless(in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true), 403, 'Only Admins and Project Managers can delete projects.');
+
+        $project->delete();
+
+        return response()->json(['message' => 'Project deleted successfully.']);
+    }
 }

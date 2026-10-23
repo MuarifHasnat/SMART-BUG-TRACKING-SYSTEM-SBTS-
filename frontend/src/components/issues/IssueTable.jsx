@@ -6,6 +6,7 @@ import {
   IconBug,
   IconChevronDown,
   IconUser,
+  IconTrash,
 } from '../common/Icons';
 
 const PRIORITY_BADGES = {
@@ -34,7 +35,7 @@ const getAvatarGradient = (name = '') => {
   return gradients[charCode % gradients.length];
 };
 
-export const IssueTable = ({ issues = [], onSelectIssue }) => {
+export const IssueTable = ({ issues = [], onSelectIssue, onDeleteIssue }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
@@ -219,12 +220,13 @@ export const IssueTable = ({ issues = [], onSelectIssue }) => {
               >
                 Assignee {sortField === 'assignee' ? (sortAsc ? '↑' : '↓') : ''}
               </th>
+              {onDeleteIssue && <th className="py-3 px-4 text-right">Action</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-xs">
             {paginatedIssues.length === 0 ? (
               <tr>
-                <td colSpan="6" className="py-12 text-center text-slate-400">
+                <td colSpan={onDeleteIssue ? 7 : 6} className="py-12 text-center text-slate-400">
                   <IconBug className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-1" />
                   <p className="font-semibold text-slate-600">No matching issues found</p>
                   <p className="text-[11px] text-slate-400 mt-0.5">Try clearing your filters or search query</p>
@@ -297,6 +299,24 @@ export const IssueTable = ({ issues = [], onSelectIssue }) => {
                         </span>
                       </div>
                     </td>
+
+                    {/* Actions */}
+                    {onDeleteIssue && (
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteIssue(issue.id, issue.title);
+                          }}
+                          title="Delete issue"
+                          aria-label="Delete issue"
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <IconTrash className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 );
               })
