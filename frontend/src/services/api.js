@@ -7,12 +7,23 @@ export function apiUrl(path) {
 }
 
 export function getToken() {
-  return window.localStorage.getItem(TOKEN_KEY);
+  return (
+    window.localStorage.getItem(TOKEN_KEY) ||
+    window.localStorage.getItem('auth_token') ||
+    window.localStorage.getItem('token') ||
+    null
+  );
 }
 
 export function setToken(token) {
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
+  if (token) {
+    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem('auth_token', token);
+  } else {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem('auth_token');
+    window.localStorage.removeItem('token');
+  }
   window.dispatchEvent(new Event('sbts:auth-change'));
 }
 
@@ -30,7 +41,7 @@ export async function api(path, options = {}) {
   if (!signal) {
     const controller = new AbortController();
     signal = controller.signal;
-    timeoutId = setTimeout(() => controller.abort(), options.timeout || 8000);
+    timeoutId = setTimeout(() => controller.abort(), options.timeout || 12000);
   }
 
   try {
@@ -62,9 +73,9 @@ export async function api(path, options = {}) {
 
 export const authApi = {
   login: (credentials, options = {}) =>
-    api('/auth/login', { method: 'POST', body: JSON.stringify(credentials), timeout: 6000, ...options }),
+    api('/auth/login', { method: 'POST', body: JSON.stringify(credentials), timeout: 15000, ...options }),
   logout: (options = {}) =>
-    api('/auth/logout', { method: 'POST', timeout: 4000, ...options }),
+    api('/auth/logout', { method: 'POST', timeout: 8000, ...options }),
   me: (options = {}) =>
-    api('/auth/me', { timeout: 4000, ...options }),
+    api('/auth/me', { timeout: 15000, ...options }),
 };

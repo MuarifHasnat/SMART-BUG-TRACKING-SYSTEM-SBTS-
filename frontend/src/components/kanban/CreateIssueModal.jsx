@@ -1,18 +1,52 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DuplicateIssueAlert } from '../ai/DuplicateIssueAlert';
-import { IconClose, IconPaperclip, IconBug } from '../common/Icons';
+import { IconClose, IconPaperclip, IconBug, IconUser, IconCheck } from '../common/Icons';
+import { api } from '../../services/api';
 
-export const CreateIssueModal = ({ isOpen, onClose, onCreate }) => {
+export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     priority: 'MEDIUM',
-    assignee: 'Muarif Hasnat',
+    assignee: '',
+    assignee_id: null,
     story_points: 1,
   });
+  const [developers, setDevelopers] = useState([]);
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const pId = projectId || 1;
+    api(`/projects/${pId}/members`)
+      .then((res) => {
+        const assigned = res.members || [];
+        const available = (res.available_users || []).filter(u => ['DEVELOPER', 'QA_TESTER'].includes(u.role));
+        const list = assigned.length > 0 ? assigned : (available.length > 0 ? available : res.available_users || []);
+        setDevelopers(list);
+
+        if (list.length > 0 && !formData.assignee_id) {
+          setFormData((prev) => ({
+            ...prev,
+            assignee_id: list[0].id,
+            assignee: list[0].name,
+          }));
+        }
+      })
+      .catch(() => {
+        api('/users')
+          .then((r) => {
+            const list = r.data || [];
+            setDevelopers(list);
+            if (list.length > 0 && !formData.assignee_id) {
+              setFormData((prev) => ({ ...prev, assignee_id: list[0].id, assignee: list[0].name }));
+            }
+          })
+          .catch(() => {});
+      });
+  }, [isOpen, projectId]);
 
   if (!isOpen) return null;
 
@@ -46,9 +80,20 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate }) => {
     if (!formData.title.trim()) return;
 
     setSubmitting(true);
-    await onCreate({ ...formData, file });
+    await onCreate({
+      ...formData,
+      project_id: projectId,
+      file,
+    });
     setSubmitting(false);
-    setFormData({ title: '', description: '', priority: 'MEDIUM', assignee: 'Muarif Hasnat', story_points: 1 });
+    setFormData({
+      title: '',
+      description: '',
+      priority: 'MEDIUM',
+      assignee: developers[0]?.name || '',
+      assignee_id: developers[0]?.id || null,
+      story_points: 1,
+    });
     setFile(null);
     setFilePreview(null);
     onClose();
@@ -96,7 +141,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate }) => {
             />
             {/* AI Duplicate Bug Detection Alert */}
             <div className="mt-2">
-              <DuplicateIssueAlert title={formData.title} projectId={1} />
+              <DuplicateIssueAlert title={formData.title} projectId={projectId || 1} />
             </div>
           </div>
 
@@ -146,16 +191,65 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate }) => {
           {/* Assignee & Story Points */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Assignee
-              </label>
-              <input
-                type="text"
-                placeholder="Developer name (e.g. Muarif Hasnat)"
-                value={formData.assignee}
-                onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
-                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
-              />
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Assign Developer
+                </label>
+                <span className="text-[10px] text-slate-400">Click below to assign</span>
+              </div>
+              <select
+                value={formData.assignee_id || ''}
+                onChange={(e) => {
+                  const selId = Number(e.target.value) || null;
+                  const dev = developers.find((d) => d.id === selId);
+                  setFormData({
+                    ...formData,
+                    assignee_id: selId,
+                    assignee: dev?.name || '',
+                  });
+                }}
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-semibold text-slate-800 bg-white"
+              >
+                <option value="">Unassigned</option>
+                {developers.map((dev) => (
+                  <option key={dev.id} value={dev.id}>
+                    {dev.name} ({dev.role || 'DEVELOPER'})
+                  </option>
+                ))}
+              </select>
+
+              {/* Quick Clickable Developer Chips */}
+              {developers.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-0.5">
+                  {developers.slice(0, 8).map((dev) => {
+                    const isSelected = formData.assignee_id === dev.id;
+                    return (
+                      <button
+                        key={dev.id}
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            assignee_id: dev.id,
+                            assignee: dev.name,
+                          })
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-indigo-50/60 hover:border-indigo-200'
+                        }`}
+                      >
+                        <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold ${isSelected ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'}`}>
+                          {dev.name.charAt(0).toUpperCase()}
+                        </span>
+                        <span>{dev.name.split(' ')[0]}</span>
+                        {isSelected && <IconCheck className="w-2.5 h-2.5" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div>

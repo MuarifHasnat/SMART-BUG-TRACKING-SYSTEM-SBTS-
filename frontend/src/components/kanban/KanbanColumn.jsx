@@ -7,7 +7,7 @@ const COLUMN_THEMES = {
     accent: 'bg-sky-500',
     headerBadge: 'bg-sky-50 text-sky-700 border-sky-200',
     dot: 'bg-sky-500',
-    title: 'Open',
+    title: 'Open Issues',
   },
   IN_PROGRESS: {
     accent: 'bg-amber-500',
@@ -41,11 +41,13 @@ export const KanbanColumn = ({
   onMoveIssue,
   onSelectIssue,
   onQuickCreate,
+  readOnly = false,
 }) => {
   const [isOver, setIsOver] = useState(false);
 
   // Drag over handler
   const handleDragOver = (e) => {
+    if (readOnly) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (!isOver) setIsOver(true);
@@ -53,6 +55,7 @@ export const KanbanColumn = ({
 
   // Drag leave handler
   const handleDragLeave = (e) => {
+    if (readOnly) return;
     if (!e.currentTarget.contains(e.relatedTarget)) {
       setIsOver(false);
     }
@@ -60,6 +63,7 @@ export const KanbanColumn = ({
 
   // Drop event handler
   const handleDrop = (e) => {
+    if (readOnly) return;
     e.preventDefault();
     setIsOver(false);
 
@@ -108,7 +112,7 @@ export const KanbanColumn = ({
           </span>
         </div>
 
-        {onQuickCreate && (
+        {!readOnly && onQuickCreate && (
           <button
             type="button"
             onClick={() => onQuickCreate(status)}
@@ -125,7 +129,9 @@ export const KanbanColumn = ({
         {issues.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200/80 rounded-xl text-center text-slate-400 text-xs">
             <span className="text-[11px] font-medium">No items in {theme.title}</span>
-            <span className="text-[10px] text-slate-300 mt-0.5">Drag cards here</span>
+            <span className="text-[10px] text-slate-300 mt-0.5">
+              {readOnly ? 'View-only column' : 'Drag cards here'}
+            </span>
           </div>
         ) : (
           issues.map((issue) => (
@@ -133,6 +139,7 @@ export const KanbanColumn = ({
               key={issue.id}
               issue={issue}
               onSelect={onSelectIssue}
+              readOnly={readOnly}
             />
           ))
         )}

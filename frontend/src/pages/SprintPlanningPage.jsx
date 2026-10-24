@@ -1,26 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useProject } from '../context/ProjectContext';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import { api } from '../services/api';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
-import { IconKanban, IconAnalytics, IconClock, IconCheckCircle, IconFlame } from '../components/common/Icons';
+import { IconKanban, IconAnalytics, IconClock, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
 
 export default function SprintPlanningPage() {
+  const { user } = useAuth();
+  const { activeProjectId, activeProject } = useProject();
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
-  const loadIssues = () => {
+  const isManager = user?.role === 'PROJECT_MANAGER';
+
+  const loadIssues = useCallback(() => {
+    if (!activeProjectId) return;
     setLoading(true);
-    api('/issues?project_id=1')
+    api(`/issues?project_id=${activeProjectId}`)
       .then((res) => setIssues(res.data || []))
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  };
+  }, [activeProjectId]);
 
   useEffect(() => {
     loadIssues();
-  }, []);
+  }, [loadIssues]);
 
   const totalPoints = issues.reduce((acc, i) => acc + (Number(i.story_points) || 1), 0);
   const openIssues = issues.filter((i) => i.status === 'OPEN');
@@ -35,7 +42,7 @@ export default function SprintPlanningPage() {
         <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
           <IconClock className="w-5 h-5" />
         </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Sprint Planning Backlog...</p>
+        <p className="text-sm font-semibold text-slate-700">Loading Sprint Planning Backlog for {activeProject?.name || 'Project'}...</p>
         <span className="text-xs text-slate-400 mt-1">Calculating capacity & story points allocation</span>
       </div>
     );
@@ -44,8 +51,8 @@ export default function SprintPlanningPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
       <WorkspaceHeader
-        title="Sprint 1 Planning & Capacity"
-        subtitle="Sprint commitment, backlog capacity planning, and story point allocation"
+        title={`${activeProject?.name || 'Sprint'} · Planning & Capacity`}
+        subtitle={`Sprint commitment and capacity planning for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
             <Link
@@ -59,8 +66,8 @@ export default function SprintPlanningPage() {
               to="/board"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
             >
-              <IconKanban className="w-3.5 h-3.5" />
-              <span>Open Kanban</span>
+              <IconArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Kanban Board</span>
             </Link>
           </div>
         }
@@ -261,6 +268,7 @@ export default function SprintPlanningPage() {
         <IssueDetailsDrawer
           issue={selectedIssue}
           onClose={() => setSelectedIssue(null)}
+          readOnly={isManager}
           onUpdated={() => loadIssues()}
         />
       )}

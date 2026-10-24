@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
-import { apiUrl } from '../services/api';
+import { apiUrl, setToken } from '../services/api';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -26,26 +28,31 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(apiUrl('/api/auth/register'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      if (register) {
+        await register(formData);
+      } else {
+        const res = await fetch(apiUrl('/api/auth/register'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(formData),
+        });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Registration failed.');
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Registration failed.');
+        }
+
+        setToken(data.token);
+        localStorage.setItem('auth_token', data.token);
+        localStorage.setItem('sbts_token', data.token);
+        localStorage.setItem('auth_user', JSON.stringify(data.user));
       }
 
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('sbts_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify(data.user));
-
       const destination = formData.role === 'PROJECT_MANAGER' ? '/onboarding/project' : '/board';
-      window.location.href = destination;
+      navigate(destination);
     } catch (err) {
       setError(err.message);
     } finally {

@@ -5,6 +5,7 @@ import { member2Routes } from './modules/member2.routes';
 import { member3Routes } from './modules/member3.routes';
 import ProtectedRoute from './ProtectedRoute';
 import { AuthProvider } from '../context/AuthContext';
+import { ProjectProvider } from '../context/ProjectContext';
 import AppLayout from '../components/layout/AppLayout';
 
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -19,17 +20,18 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Navigate to="/board" replace />} />
+        <ProjectProvider>
+          <Routes>
+            <Route path="/" element={<Navigate to="/board" replace />} />
           {routes.map((route, idx) => {
-            const isAuthPage = ['/login', '/register'].includes(route.path);
+            const isFullScreen = ['/login', '/register', '/onboarding/project', '/onboarding/team'].includes(route.path);
             return (
               <Route
                 key={idx}
                 path={route.path}
                 element={
                   <ErrorBoundary>
-                    {isAuthPage ? (
+                    {isFullScreen ? (
                       route.element
                     ) : (
                       <ProtectedRoute>
@@ -53,6 +55,7 @@ export default function AppRoutes() {
             }
           />
         </Routes>
+        </ProjectProvider>
       </AuthProvider>
     </BrowserRouter>
   );

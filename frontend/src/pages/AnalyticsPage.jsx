@@ -1,26 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useProject } from '../context/ProjectContext';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import BurndownChart from '../components/analytics/BurndownChart';
 import StatusBreakdownBars from '../components/analytics/StatusBreakdownBars';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import { fetchBurndown, fetchDashboard } from '../services/analyticsService';
-import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame } from '../components/common/Icons';
+import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
 
 export default function AnalyticsPage() {
+  const { activeProjectId, activeProject } = useProject();
   const [burndown, setBurndown] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([fetchBurndown(1), fetchDashboard(1)])
+  const loadAnalytics = useCallback(() => {
+    if (!activeProjectId) return;
+    setLoading(true);
+    Promise.all([fetchBurndown(activeProjectId), fetchDashboard(activeProjectId)])
       .then(([bRes, dRes]) => {
         setBurndown(bRes);
         setDashboard(dRes);
       })
       .catch((err) => console.error('Failed to load analytics:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [activeProjectId]);
+
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]);
 
   if (loading) {
     return (
@@ -28,7 +36,7 @@ export default function AnalyticsPage() {
         <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
           <IconClock className="w-5 h-5" />
         </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Sprint Analytics...</p>
+        <p className="text-sm font-semibold text-slate-700">Loading Sprint Analytics for {activeProject?.name || 'Project'}...</p>
         <span className="text-xs text-slate-400 mt-1">Calculating burndown velocity & completion metrics</span>
       </div>
     );
@@ -43,17 +51,17 @@ export default function AnalyticsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
       <WorkspaceHeader
-        title="Sprint Analytics & Reports"
-        subtitle="Agile sprint burndown velocity, completion metrics, and executive export center"
+        title={`${activeProject?.name || 'Sprint'} · Analytics & Reports`}
+        subtitle={`Agile sprint burndown velocity and completion metrics for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
-            <ExportPdfButton projectId={1} />
+            <ExportPdfButton projectId={activeProjectId} />
             <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-card transition cursor-pointer"
+              to="/board"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
             >
-              <IconDashboard className="w-3.5 h-3.5 text-slate-500" />
-              <span>Overview</span>
+              <IconArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+              <span>Back to Kanban Board</span>
             </Link>
           </div>
         }
@@ -143,7 +151,7 @@ export default function AnalyticsPage() {
             Generate and export an executive-ready PDF report containing sprint capacity, velocity metrics, bug backlogs, and workload breakdowns.
           </p>
         </div>
-        <ExportPdfButton projectId={1} className="bg-white text-indigo-900 border-none hover:bg-indigo-50 px-5 py-2.5 text-xs font-bold shadow-lg shrink-0" />
+        <ExportPdfButton projectId={activeProjectId} className="bg-white text-indigo-900 border-none hover:bg-indigo-50 px-5 py-2.5 text-xs font-bold shadow-lg shrink-0" />
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import NotificationDropdown from '../common/NotificationDropdown';
+import ProjectSwitcher from '../common/ProjectSwitcher';
 import {
   IconDashboard,
   IconKanban,
@@ -109,22 +110,7 @@ export default function AppLayout({ children }) {
         </div>
 
         {/* Project Context Box */}
-        {!sidebarCollapsed && (
-          <div className="px-4 py-3 mx-3 my-3 bg-gradient-to-br from-indigo-50/70 to-violet-50/50 rounded-xl border border-indigo-100/80">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-900 mb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Active Project
-              </span>
-              <span className="text-[10px] font-mono bg-white px-1.5 py-0.5 rounded text-indigo-700 border border-indigo-200/60 shadow-xs">
-                PROJ-1
-              </span>
-            </div>
-            <p className="text-xs font-bold text-slate-800 truncate">
-              Smart Bug Tracking System
-            </p>
-          </div>
-        )}
+        {!sidebarCollapsed && <ProjectSwitcher variant="sidebar" />}
 
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
@@ -210,8 +196,8 @@ export default function AppLayout({ children }) {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Workspace Header Bar */}
         <header className="h-16 bg-white border-b border-slate-200/90 px-4 md:px-6 flex items-center justify-between gap-4 z-30 shrink-0">
-          {/* Left: Mobile hamburger & Global Search */}
-          <div className="flex items-center gap-3 flex-1 max-w-md">
+          {/* Left: Mobile hamburger & Project Switcher & Search */}
+          <div className="flex items-center gap-3 flex-1 max-w-xl">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -220,8 +206,11 @@ export default function AppLayout({ children }) {
               <IconMenu className="w-5 h-5" />
             </button>
 
+            {/* Quick Project Switcher in Header */}
+            <ProjectSwitcher variant="header" />
+
             {/* Global Search Input */}
-            <div className="relative w-full hidden sm:block">
+            <div className="relative w-full hidden md:block">
               <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
               <input
                 type="text"
@@ -236,13 +225,15 @@ export default function AppLayout({ children }) {
 
           {/* Right: Quick actions & notification */}
           <div className="flex items-center gap-2.5">
-            <Link
-              to="/board"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs shadow-indigo-600/20 transition cursor-pointer"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">New Issue</span>
-            </Link>
+            {role === 'PROJECT_MANAGER' && (
+              <Link
+                to="/team"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs shadow-purple-600/20 transition cursor-pointer"
+              >
+                <IconTeam className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Manage Team</span>
+              </Link>
+            )}
 
             {/* Real-time Notification Dropdown */}
             <NotificationDropdown />

@@ -19,7 +19,10 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::get('/', [ProjectController::class, 'index']);
     Route::post('/', [ProjectController::class, 'store']);
+    Route::get('/{project}', [ProjectController::class, 'show']);
+    Route::get('/{project}/members', [ProjectController::class, 'getMembers']);
     Route::post('/{project}/members', [ProjectController::class, 'assignMembers']);
+    Route::delete('/{project}/members/{user}', [ProjectController::class, 'removeMember']);
     Route::delete('/{project}', [ProjectController::class, 'destroy']);
 });
 
@@ -33,4 +36,65 @@ Route::middleware('auth:sanctum')->get('/users', function () {
     return response()->json([
         'data' => User::query()->select('id', 'name', 'email', 'role')->orderBy('name')->get()
     ]);
+});
+
+Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\Http\Request $request) {
+    $projectId = $request->query('project_id');
+    $query = \App\Models\ActivityLog::with(['user:id,name,role', 'issue:id,title,status,project_id'])
+        ->latest()
+        ->take(25);
+
+    if ($projectId) {
+        $query->where(function ($q) use ($projectId) {
+            $q->whereHas('issue', function ($sub) use ($projectId) {
+                $sub->where('project_id', $projectId);
+            })->orWhereNull('issue_id');
+        });
+    }
+
+    $logs = $query->get()->map(function ($log) {
+        $action = $log->action;
+        $type = 'assignment';
+        $icon = 'status';
+        if (str_contains($action, 'comment')) {
+            $type = 'comment';
+            $icon = 'comment';
+        } elseif (str_contains($action, 'status') || str_contains($action, 'moved')) {
+            $type = 'status_change';
+            $icon = 'status';
+        } elseif (str_contains($action, 'created')) {
+            $type = 'report';
+            $icon = 'bug';
+        }
+
+        $author = $log->user ? $log->user->name : 'System';
+        return [
+            'id' => $log->id,
+            'type' => $type,
+            'icon' => $icon,
+            'title' => ucwords(str_replace('.', ' ', $action)),
+            'message' => "{$author}: {$log->details}",
+            'time' => $log->created_at->diffForHumans(),
+            'read' => false,
+            'issue_id' => $log->issue_id,
+            'created_at' => $log->created_at->toIso8601String(),
+        ];
+    });
+
+    if ($logs->isEmpty()) {
+        $logs = collect([
+            [
+                'id' => 'welcome-1',
+                'type' => 'status_change',
+                'icon' => 'status',
+                'title' => 'Workspace Activated',
+                'message' => 'Smart Bug Tracking System is ready. Team activities, bug reports, and updates appear here in real-time.',
+                'time' => 'Just now',
+                'read' => false,
+                'created_at' => now()->toIso8601String(),
+            ]
+        ]);
+    }
+
+    return response()->json(['data' => $logs]);
 });

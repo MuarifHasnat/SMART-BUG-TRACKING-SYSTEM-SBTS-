@@ -20,55 +20,60 @@ const normalizeStatus = (status) => {
 export const useKanban = (projectId = 1) => {
   const [columns, setColumns] = useState(DEFAULT_COLUMNS);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const echo = useWebSocket();
 
-  // ১. ব্যাকএন্ড থেকে ইস্যু বা বাগ লোড করা (Initial Fetch)
-  useEffect(() => {
-    const fetchIssues = async () => {
-      try {
-        const result = await api(`/issues?project_id=${projectId}`);
+  // ১. ব্যাকএন্ড থেকে ইস্যু বা বাগ লোড করার ফাংশন
+  const fetchIssues = async (isBackground = false) => {
+    if (!isBackground) {
+      if (!columns.OPEN?.length && !columns.IN_PROGRESS?.length) setLoading(true);
+      else setRefreshing(true);
+    }
+    try {
+      const result = await api(`/issues?project_id=${projectId}`);
 
-        // Fresh columns clone
-        const grouped = {
-          OPEN: [],
-          IN_PROGRESS: [],
-          IN_REVIEW: [],
-          RESOLVED: [],
-          CLOSED: [],
+      // Fresh columns clone
+      const grouped = {
+        OPEN: [],
+        IN_PROGRESS: [],
+        IN_REVIEW: [],
+        RESOLVED: [],
+        CLOSED: [],
+      };
+
+      // Handle both raw array and { data: [...] } wraps
+      const rawList = Array.isArray(result) ? result : (result.data || []);
+
+      rawList.forEach((issue) => {
+        const statusKey = normalizeStatus(issue.status);
+
+        const sanitizedIssue = {
+          ...issue,
+          status: statusKey,
         };
 
-        // Handle both raw array and { data: [...] } wraps
-        const rawList = Array.isArray(result) ? result : (result.data || []);
+        if (grouped[statusKey]) {
+          grouped[statusKey].push(sanitizedIssue);
+        } else {
+          grouped.OPEN.push(sanitizedIssue);
+        }
+      });
 
-        rawList.forEach((issue) => {
-          const statusKey = normalizeStatus(issue.status);
+      // Ensure issues preserve their order_index if defined
+      Object.keys(grouped).forEach((key) => {
+        grouped[key].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+      });
 
-          const sanitizedIssue = {
-            ...issue,
-            status: statusKey,
-          };
+      setColumns(grouped);
+    } catch (err) {
+      console.error('Failed to fetch issues:', err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
-          if (grouped[statusKey]) {
-            grouped[statusKey].push(sanitizedIssue);
-          } else {
-            // Fallback for unexpected status values
-            grouped.OPEN.push(sanitizedIssue);
-          }
-        });
-
-        // Ensure issues preserve their order_index if defined
-        Object.keys(grouped).forEach((key) => {
-          grouped[key].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
-        });
-
-        setColumns(grouped);
-      } catch (err) {
-        console.error('Failed to fetch issues:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
+  useEffect(() => {
     fetchIssues();
   }, [projectId]);
 
@@ -156,7 +161,8 @@ export const useKanban = (projectId = 1) => {
       description: issueData.description || '',
       priority: issueData.priority || 'MEDIUM',
       status: 'OPEN',
-      assignee: { name: issueData.assignee || 'Unassigned' },
+      assignee_id: issueData.assignee_id || null,
+      assignee: issueData.assignee ? { id: issueData.assignee_id, name: issueData.assignee } : null,
       order_index: (columns.OPEN || []).length,
     };
 
@@ -175,7 +181,9 @@ export const useKanban = (projectId = 1) => {
           title: issueData.title,
           description: issueData.description || '',
           priority: issueData.priority || 'MEDIUM',
+          assignee_id: issueData.assignee_id || null,
           assignee: issueData.assignee,
+          story_points: issueData.story_points || 1,
           status: 'OPEN',
         }),
       });
@@ -236,5 +244,14 @@ export const useKanban = (projectId = 1) => {
     }
   };
 
-  return { columns, loading, moveIssue, createIssue, updateIssue, deleteIssue };
+  return {
+    columns,
+    loading,
+    refreshing,
+    moveIssue,
+    createIssue,
+    updateIssue,
+    deleteIssue,
+    refresh: fetchIssues,
+  };
 };

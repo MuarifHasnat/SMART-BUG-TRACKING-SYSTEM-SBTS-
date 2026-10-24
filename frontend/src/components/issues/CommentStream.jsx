@@ -36,23 +36,27 @@ export default function CommentStream({ issueId }) {
   const [body, setBody] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
   const echo = useWebSocket();
   const { user } = useAuth();
 
+  const fetchComments = async () => {
+    try {
+      const result = await api(`/issues/${issueId}/comments`);
+      setComments(result.data || []);
+      setError('');
+    } catch (err) {
+      setError(err.message || 'Failed to load comments');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // ব্যাকএন্ড থেকে কমেন্ট লোড করা
   useEffect(() => {
-    let active = true;
     setLoading(true);
-    api(`/issues/${issueId}/comments`)
-      .then((result) => {
-        if (active) setComments(result.data || []);
-      })
-      .catch((err) => active && setError(err.message))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
+    fetchComments();
   }, [issueId]);
 
   // রিয়েল-টাইম WebSocket লিসেনার
@@ -70,23 +74,47 @@ export default function CommentStream({ issueId }) {
     };
   }, [echo, issueId]);
 
-  // নতুন কমেন্ট সাবমিট করা
+  // নতুন কমেন্ট সাবমিট করা (Optimistic UI: সাথে সাথে অ্যাড হবে)
   async function submit(event) {
     event.preventDefault();
-    if (!body.trim()) return;
+    const trimmed = body.trim();
+    if (!trimmed) return;
+
     setSending(true);
     setError('');
+
+    const tempId = `temp-${Date.now()}`;
+    const optimisticComment = {
+      id: tempId,
+      body: trimmed,
+      user_id: user?.id,
+      user: {
+        id: user?.id,
+        name: user?.name || 'You',
+        role: user?.role,
+      },
+      created_at: new Date().toISOString(),
+    };
+
+    // UI-তে সাথে সাথে কমেন্টটি রেন্ডার করা
+    setComments((prev) => [...prev, optimisticComment]);
+    setBody('');
+
     try {
       const result = await api(`/issues/${issueId}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ body: body.trim() }),
+        body: JSON.stringify({ body: trimmed }),
       });
-      setComments((current) =>
-        current.some((item) => item.id === result.data.id) ? current : [...current, result.data]
+
+      const serverComment = result.data;
+      setComments((prev) =>
+        prev.map((item) => (item.id === tempId ? (serverComment || item) : item))
       );
-      setBody('');
     } catch (err) {
-      setError(err.message);
+      // ব্যর্থ হলে টেম্পরারি কমেন্ট সরিয়ে আগের টেক্সট ফিরিয়ে আনা
+      setComments((prev) => prev.filter((item) => item.id !== tempId));
+      setBody(trimmed);
+      setError(err.message || 'Could not post comment. Please try again.');
     } finally {
       setSending(false);
     }
@@ -114,9 +142,20 @@ export default function CommentStream({ issueId }) {
           <IconMessage className="w-3.5 h-3.5 text-indigo-500" />
           <span>Discussion & Activity Trail</span>
         </h3>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
-          {comments.length}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchComments}
+            title="Refresh comments"
+            className="text-[11px] font-semibold text-slate-500 hover:text-indigo-600 p-1 rounded-md hover:bg-slate-100 transition cursor-pointer flex items-center gap-1"
+          >
+            <IconClock className="w-3 h-3" />
+            <span>Refresh</span>
+          </button>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
+            {comments.length}
+          </span>
+        </div>
       </div>
 
       {/* Comment list */}

@@ -1,53 +1,57 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { IconBell, IconCheck, IconTrash, IconBug, IconMessage, IconCheckCircle, IconClock } from './Icons';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { IconBell, IconCheck, IconTrash, IconBug, IconMessage, IconCheckCircle, IconClock, IconRefresh } from './Icons';
+import { api } from '../../services/api';
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 1,
-    type: 'status_change',
-    title: 'Issue Status Updated',
-    message: 'ISSUE-104 moved to RESOLVED by QA Tester',
-    time: '5m ago',
-    read: false,
-    icon: 'status',
-  },
-  {
-    id: 2,
-    type: 'comment',
-    title: 'New Comment',
-    message: 'Wasi commented: "Fixed the auth cookie expiration bug."',
-    time: '24m ago',
-    read: false,
-    icon: 'comment',
-  },
-  {
-    id: 3,
-    type: 'assignment',
-    title: 'Issue Assigned to You',
-    message: 'Hasib assigned ISSUE-108 (PostgreSQL Burndown Query)',
-    time: '1h ago',
-    read: true,
-    icon: 'assign',
-  },
-  {
-    id: 4,
-    type: 'report',
-    title: 'Sprint Report Ready',
-    message: 'Sprint 1 milestone PDF report generated successfully.',
-    time: '2h ago',
-    read: true,
-    icon: 'report',
-  },
-];
+const READ_STORAGE_KEY = 'sbts_read_notification_ids';
 
 export default function NotificationDropdown() {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
   const dropdownRef = useRef(null);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const getReadIds = () => {
+    try {
+      return JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  };
 
+  const saveReadIds = (ids) => {
+    try {
+      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(ids));
+    } catch {}
+  };
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await api('/notifications');
+      const items = res?.data || [];
+      const readIds = getReadIds();
+      setNotifications(items.map((item) => ({
+        ...item,
+        read: readIds.includes(item.id),
+      })));
+    } catch (err) {
+      console.warn('Failed to load notifications:', err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initial fetch and auto-refresh every 12 seconds
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 12000);
+    return () => clearInterval(interval);
+  }, [fetchNotifications]);
+
+  // Click outside to close
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -58,18 +62,32 @@ export default function NotificationDropdown() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
   const markAllRead = () => {
+    const allIds = notifications.map((n) => n.id);
+    saveReadIds(allIds);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
   const clearAll = () => {
+    const allIds = notifications.map((n) => n.id);
+    saveReadIds(allIds);
     setNotifications([]);
   };
 
-  const markItemRead = (id) => {
+  const markItemRead = (id, item) => {
+    const currentRead = getReadIds();
+    if (!currentRead.includes(id)) {
+      saveReadIds([...currentRead, id]);
+    }
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    if (item?.issue_id) {
+      navigate('/board');
+      setIsOpen(false);
+    }
   };
 
   const filtered = filter === 'unread' ? notifications.filter((n) => !n.read) : notifications;
@@ -164,7 +182,7 @@ export default function NotificationDropdown() {
               filtered.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => markItemRead(item.id)}
+                  onClick={() => markItemRead(item.id, item)}
                   className={`p-3.5 flex items-start gap-3 hover:bg-slate-50 transition cursor-pointer ${
                     !item.read ? 'bg-indigo-50/20' : ''
                   }`}

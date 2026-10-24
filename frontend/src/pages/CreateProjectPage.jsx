@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconBug, IconClock, IconChevronRight } from '../components/common/Icons';
-import { apiUrl } from '../services/api';
+import { useProject } from '../context/ProjectContext';
+import { IconBug, IconClock, IconChevronRight, IconArrowLeft } from '../components/common/Icons';
+import { apiUrl, getToken } from '../services/api';
 
 export default function CreateProjectPage() {
   const navigate = useNavigate();
+  const { refreshProjects, setActiveProjectId } = useProject();
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const token = getToken();
+
+  useEffect(() => {
+    if (!token) {
+      navigate('/login');
+    }
+  }, [token, navigate]);
 
   // Jira-style automatic key generator
   const handleNameChange = (e) => {
@@ -33,7 +42,7 @@ export default function CreateProjectPage() {
     setError('');
     setLoading(true);
 
-    const token = localStorage.getItem('auth_token');
+    const token = getToken();
 
     try {
       const res = await fetch(apiUrl('/api/projects'), {
@@ -53,6 +62,8 @@ export default function CreateProjectPage() {
 
       const createdProject = result.data;
       localStorage.setItem('active_project_id', createdProject.id);
+      if (setActiveProjectId) setActiveProjectId(createdProject.id);
+      if (refreshProjects) refreshProjects();
 
       navigate(
         `/onboarding/team?project_id=${createdProject.id}&project_name=${encodeURIComponent(
@@ -69,6 +80,18 @@ export default function CreateProjectPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/30 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-elevated border border-slate-200/90 w-full max-w-lg p-8 sm:p-10 animate-fade-in">
+        {/* Back Button */}
+        <div className="flex items-center justify-between mb-4">
+          <button
+            type="button"
+            onClick={() => navigate('/board')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition cursor-pointer"
+          >
+            <IconArrowLeft className="w-4 h-4" />
+            <span>Back to Board</span>
+          </button>
+        </div>
+
         {/* Step Indicator & Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">

@@ -41,9 +41,10 @@ const getAvatarGradient = (name = '') => {
   return gradients[charCode % gradients.length];
 };
 
-export const KanbanCard = ({ issue, onSelect }) => {
+export const KanbanCard = ({ issue, onSelect, readOnly = false }) => {
   // ১. ড্র্যাগ শুরু করার ইভেন্ট হ্যান্ডলার (HTML5 Drag and Drop API)
   const handleDragStart = (e) => {
+    if (readOnly) return;
     e.dataTransfer.setData(
       'text/plain',
       JSON.stringify({
@@ -61,10 +62,12 @@ export const KanbanCard = ({ issue, onSelect }) => {
 
   return (
     <div
-      draggable
-      onDragStart={handleDragStart}
+      draggable={!readOnly}
+      onDragStart={!readOnly ? handleDragStart : undefined}
       onClick={() => onSelect && onSelect(issue)}
-      className={`group bg-white p-3.5 rounded-xl border border-slate-200/90 border-l-4 ${priority.border} shadow-subtle hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 cursor-grab active:cursor-grabbing select-none relative overflow-hidden`}
+      className={`group bg-white p-3.5 rounded-xl border border-slate-200/90 border-l-4 ${priority.border} shadow-subtle hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 ${
+        readOnly ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'
+      } select-none relative overflow-hidden`}
     >
       {/* Top Header: Key and Priority Badge */}
       <div className="flex items-center justify-between gap-2 mb-2">

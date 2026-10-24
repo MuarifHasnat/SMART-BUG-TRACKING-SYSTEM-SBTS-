@@ -23,6 +23,7 @@ class StoreIssueRequest extends FormRequest
             'priority' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
             'story_points' => ['nullable', 'integer', 'min:1'],
             'assignee_id' => ['nullable', 'exists:users,id'],
+            'assignee' => ['nullable'],
         ];
     }
 }

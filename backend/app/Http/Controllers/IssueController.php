@@ -7,6 +7,7 @@ use App\Enums\IssueStatus;
 use App\Http\Requests\StoreIssueRequest;
 use App\Http\Requests\UpdateIssueStatusRequest;
 use App\Http\Resources\IssueResource;
+use App\Models\ActivityLog;
 use App\Models\Issue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,19 @@ class IssueController extends Controller
     public function store(StoreIssueRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        
+
+        $assigneeId = $validated['assignee_id'] ?? null;
+        if (!$assigneeId && !empty($validated['assignee'])) {
+            if (is_numeric($validated['assignee'])) {
+                $assigneeId = (int) $validated['assignee'];
+            } else {
+                $matchedUser = \App\Models\User::where('name', 'ILIKE', trim($validated['assignee']))->first();
+                $assigneeId = $matchedUser?->id;
+            }
+        }
+        $validated['assignee_id'] = $assigneeId;
+        unset($validated['assignee']);
+
         $maxIndex = Issue::where('project_id', $validated['project_id'])
             ->where('status', $validated['status'] ?? 'OPEN')
             ->max('order_index');
@@ -45,6 +58,16 @@ class IssueController extends Controller
             'reporter_id' => $request->user()->id,
             'order_index' => is_null($maxIndex) ? 0 : $maxIndex + 1,
         ]);
+        $issue->load(['assignee', 'reporter']);
+
+        try {
+            ActivityLog::create([
+                'issue_id' => $issue->id,
+                'user_id' => $request->user()->id,
+                'action' => 'issue.created',
+                'details' => "Reported defect: " . ($issue->title ?: "Issue #{$issue->id}"),
+            ]);
+        } catch (\Throwable $e) {}
 
         return response()->json([
             'message' => 'Issue created successfully',
@@ -56,6 +79,22 @@ class IssueController extends Controller
     {
         $targetStatus = $request->input('status');
         $targetIndex = $request->input('order_index');
+
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : ($user?->role ?? 'DEVELOPER');
+
+        // Managers cannot update status on board
+        abort_if($role === 'PROJECT_MANAGER', 403, 'Project Managers cannot modify board status.');
+
+        // Developers cannot resolve issues (Only QA Testers and Admins can)
+        if ($role === 'DEVELOPER') {
+            abort_if($targetStatus === 'RESOLVED', 403, 'Developers cannot resolve issues. Please move to IN REVIEW for QA verification.');
+        }
+
+        // Testers cannot move issues into development (IN_PROGRESS)
+        if ($role === 'QA_TESTER') {
+            abort_if($targetStatus === 'IN_PROGRESS', 403, 'QA Testers do not write implementation code. Developers move issues to IN PROGRESS.');
+        }
 
         DB::transaction(function () use ($issue, $targetStatus, $targetIndex) {
             // Reorder adjacent items
@@ -69,6 +108,15 @@ class IssueController extends Controller
                 'order_index' => $targetIndex,
             ]);
         });
+
+        try {
+            ActivityLog::create([
+                'issue_id' => $issue->id,
+                'user_id' => $user?->id,
+                'action' => 'status.updated',
+                'details' => "Moved " . ($issue->title ?: "issue #{$issue->id}") . " to {$targetStatus}",
+            ]);
+        } catch (\Throwable $e) {}
 
         $this->broadcastIssueUpdate($issue);
 
@@ -88,11 +136,33 @@ class IssueController extends Controller
             'description' => ['sometimes', 'nullable', 'string'],
         ]);
         abort_if($validated === [], 422, 'Provide at least one issue field to update.');
+
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : ($user?->role ?? 'DEVELOPER');
+
         if (isset($validated['status']) && $validated['status'] !== $issue->status->value) {
+            abort_if($role === 'PROJECT_MANAGER', 403, 'Project Managers cannot modify issue status.');
+            if ($role === 'DEVELOPER') {
+                abort_if($validated['status'] === 'RESOLVED', 403, 'Developers cannot resolve issues. Please move to IN REVIEW for QA verification.');
+            }
+            if ($role === 'QA_TESTER') {
+                abort_if($validated['status'] === 'IN_PROGRESS', 403, 'QA Testers do not write implementation code.');
+            }
+
             $maxIndex = Issue::where('project_id', $issue->project_id)
                 ->where('status', $validated['status'])->max('order_index');
             $validated['order_index'] = is_null($maxIndex) ? 0 : $maxIndex + 1;
+
+            try {
+                ActivityLog::create([
+                    'issue_id' => $issue->id,
+                    'user_id' => $user?->id,
+                    'action' => 'status.updated',
+                    'details' => "Updated status of " . ($issue->title ?: "issue #{$issue->id}") . " to {$validated['status']}",
+                ]);
+            } catch (\Throwable $e) {}
         }
+
         $issue->update($validated);
         $issue->load(['assignee', 'reporter']);
         $this->broadcastIssueUpdate($issue);

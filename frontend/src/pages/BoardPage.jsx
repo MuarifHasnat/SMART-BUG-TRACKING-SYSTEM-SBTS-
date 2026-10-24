@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useProject } from '../context/ProjectContext';
 import { useKanban } from '../hooks/useKanban';
 import { KanbanColumn } from '../components/kanban/KanbanColumn';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
@@ -15,11 +16,25 @@ import {
   IconBug,
   IconUser,
   IconTeam,
+  IconShield,
+  IconRefresh,
 } from '../components/common/Icons';
 
 export default function BoardPage() {
   const { user } = useAuth();
-  const { columns, loading, moveIssue, createIssue, updateIssue, deleteIssue } = useKanban(1);
+  const { activeProjectId, activeProject, setActiveProjectId } = useProject();
+  const [searchParams] = useSearchParams();
+
+  // Sync project_id from URL query if present
+  useEffect(() => {
+    const qPid = searchParams.get('project_id');
+    if (qPid && Number(qPid) !== activeProjectId) {
+      setActiveProjectId(Number(qPid));
+    }
+  }, [searchParams, activeProjectId, setActiveProjectId]);
+
+  const { columns, loading, refreshing, moveIssue, createIssue, updateIssue, deleteIssue, refresh } =
+    useKanban(activeProjectId);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [filterMyTasks, setFilterMyTasks] = useState(false);
@@ -30,7 +45,8 @@ export default function BoardPage() {
   const role = user?.role?.toString() || 'DEVELOPER';
   const isDeveloper = role === 'DEVELOPER';
   const isTester = role === 'QA_TESTER';
-  const isManager = role === 'PROJECT_MANAGER' || role === 'ADMIN';
+  const isManager = role === 'PROJECT_MANAGER';
+  const isAdmin = role === 'ADMIN';
 
   // বোর্ডে মোট ইস্যুর সংখ্যা হিসাব
   const totalIssuesCount = useMemo(() => {
@@ -75,10 +91,51 @@ export default function BoardPage() {
 
   // কার্ড মুভ করার সময় রোল-ভিত্তিক নিয়ম চেক (Workflow Rules)
   const handleMoveIssue = (issueId, targetStatus, targetIndex) => {
-    if (isDeveloper && targetStatus === 'CLOSED') {
-      alert('⚠️ Workflow Notice: Developers cannot directly close bugs. Please move to RESOLVED so QA Testers can verify and close it.');
+    // ১. প্রজেক্ট ম্যানেজার: বোর্ড শুধুমাত্র দেখতে পারবে, কার্ড মুভ সম্পূর্ণ নিষিদ্ধ
+    if (isManager) {
+      alert('⚠️ Manager Notice: The Kanban board is view-only for Project Managers. Please use "Manage Team" to allocate and assign developers.');
       return;
     }
+
+    // কার্ডের বর্তমান স্ট্যাটাস খুঁজে বের করা
+    let currentIssue = null;
+    Object.values(columns || {}).forEach((list) => {
+      const found = (list || []).find((i) => i.id === issueId);
+      if (found) currentIssue = found;
+    });
+    const fromStatus = currentIssue?.status || 'OPEN';
+
+    if (fromStatus === targetStatus) {
+      moveIssue(issueId, targetStatus, targetIndex);
+      return;
+    }
+
+    // ২. ডেভেলপারদের কর্মপরিধি (Developer Workflow Rules):
+    // ডেভেলপার কাজ শুরু করতে পারবে (OPEN -> IN_PROGRESS), কোড শেষ করে রিভিউতে পাঠাতে পারবে (IN_PROGRESS -> IN_REVIEW)।
+    // কিন্তু ডেভেলপার নিজে RESOLVED করতে পারবে না (শুধুমাত্র টেস্টার ভেরিফাই করে RESOLVED করতে পারবে)।
+    if (isDeveloper) {
+      if (targetStatus === 'RESOLVED') {
+        alert('⚠️ Role Restriction: Developers cannot resolve issues. Please move to IN REVIEW so QA Testers can verify and mark as Resolved.');
+        return;
+      }
+    }
+
+    // ৩. কিউএ টেস্টারদের কর্মপরিধি (QA Tester Workflow Rules):
+    // টেস্টার কোড ডেভেলপ করে না। টেস্টার রিভিউ কার্ড ভেরিফাই করে RESOLVED করে এবং ফাইনাল চেক করে CLOSED করে।
+    if (isTester) {
+      if (targetStatus === 'IN_PROGRESS') {
+        alert('⚠️ Role Restriction: QA Testers do not write implementation code. Developers move issues from Open to In Progress.');
+        return;
+      }
+      if (fromStatus === 'OPEN' && targetStatus === 'RESOLVED') {
+        alert('⚠️ Workflow Notice: Issues must be worked on by Developers in In Progress & In Review before QA can resolve.');
+        return;
+      }
+      // টেস্টার IN_REVIEW থেকে RESOLVED এ নিতে পারবে (ভেরিফাইড ও রেজলভড!)
+      // টেস্টার RESOLVED থেকে CLOSED এ নিতে পারবে (ক্লোজড!)
+      // টেস্টার রিওপেন করতে পারবে OPEN এ (টেস্ট ফেইলড!)
+    }
+
     moveIssue(issueId, targetStatus, targetIndex);
   };
 
@@ -95,7 +152,7 @@ export default function BoardPage() {
         <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
           <IconClock className="w-5 h-5" />
         </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Kanban Board...</p>
+        <p className="text-sm font-semibold text-slate-700">Loading Kanban Board for {activeProject?.name || 'Project'}...</p>
         <span className="text-xs text-slate-400 mt-1">Connecting WebSocket sync & sprint lanes</span>
       </div>
     );
@@ -103,6 +160,25 @@ export default function BoardPage() {
 
   // রোল অনুযায়ী হেডারের অ্যাকশন বাটন তৈরি
   const renderHeaderAction = () => {
+    // Project Manager: কেবল দেখতে পারবে এবং টিম ম্যানেজ করতে পারবে (Create Issue বাটন থাকবে না)
+    if (isManager) {
+      return (
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl shadow-2xs">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <span>Manager (View-Only Board)</span>
+          </span>
+          <Link
+            to="/team"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
+          >
+            <IconTeam className="w-4 h-4" />
+            <span>Manage Team</span>
+          </Link>
+        </div>
+      );
+    }
+
     if (isTester) {
       return (
         <button
@@ -135,7 +211,7 @@ export default function BoardPage() {
       );
     }
 
-    // Project Manager / Admin
+    // Workspace Admin
     return (
       <div className="flex items-center gap-2">
         <button
@@ -161,10 +237,67 @@ export default function BoardPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-5">
       {/* মেইন হেডার */}
       <WorkspaceHeader
-        title="Sprint Kanban Board"
-        subtitle="Real-time multi-lane issue tracking & state transitions with WebSocket sync"
+        title={`${activeProject?.name || 'Project'} · Kanban Board`}
+        subtitle={`Real-time sprint defect tracking for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'}) with WebSocket live sync`}
         action={renderHeaderAction()}
       />
+
+      {/* রোল-ভিত্তিক স্পেশালাইজড ওয়ার্কফ্লো গাইড ও লাইভ রিফ্রেশ ব্যানার */}
+      <div
+        className={`p-3.5 rounded-2xl border text-xs font-medium flex flex-wrap items-center justify-between gap-3 shadow-2xs transition-all ${
+          isManager
+            ? 'bg-amber-50/90 border-amber-200 text-amber-950'
+            : isTester
+            ? 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
+            : isDeveloper
+            ? 'bg-indigo-50/90 border-indigo-200 text-indigo-950'
+            : 'bg-violet-50/90 border-violet-200 text-violet-950'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="text-base select-none shrink-0">
+            {isManager ? '👔' : isTester ? '🧪' : isDeveloper ? '👨‍💻' : '⚡'}
+          </span>
+          <div className="leading-relaxed">
+            <strong className="font-black tracking-tight">
+              {isManager
+                ? 'Project Manager Mode (View-Only)'
+                : isTester
+                ? 'QA Tester Workspace'
+                : isDeveloper
+                ? 'Developer Workspace'
+                : 'Workspace Administrator'}
+              :
+            </strong>{' '}
+            <span className="opacity-90">
+              {isManager
+                ? 'The Kanban board is view-only. You cannot move cards or edit issues. Manage project team & assign developers via "Manage Team".'
+                : isTester
+                ? 'Your responsibility is reporting bugs, testing "Resolved" cards, and moving verified fixes to "Closed" (or reopen if failed).'
+                : isDeveloper
+                ? 'Pick tasks from "Open Issues", move to "In Progress" while coding, then submit to "In Review". Developers cannot resolve bugs — QA Testers test and mark as Resolved & Closed.'
+                : 'Full administrative rights across all columns, cards, and system settings.'}
+            </span>
+          </div>
+        </div>
+
+        <div className="shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => refresh()}
+            disabled={refreshing}
+            title="Instant Refresh Board"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 shadow-2xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+          >
+            <IconRefresh
+              className={`w-3.5 h-3.5 ${
+                refreshing ? 'animate-spin text-indigo-600' : 'text-slate-500'
+              }`}
+            />
+            <span>{refreshing ? 'Refreshing…' : 'Refresh Board'}</span>
+          </button>
+        </div>
+      </div>
 
       {/* ১. স্প্রিন্ট লাইভ সামারি বার */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200/90 shadow-card text-xs">
@@ -246,17 +379,31 @@ export default function BoardPage() {
           ))}
         </div>
 
-        {/* Reset Filter Button */}
-        {hasActiveFilters && (
+        {/* Action Toolbar buttons */}
+        <div className="flex items-center gap-2">
+          {/* Reset Filter Button */}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl transition cursor-pointer"
+            >
+              <IconClose className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+          )}
+
+          {/* Quick Refresh */}
           <button
             type="button"
-            onClick={resetFilters}
-            className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl transition cursor-pointer"
+            onClick={() => refresh()}
+            disabled={refreshing}
+            title="Refresh issues on board"
+            className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-xl border border-slate-200 transition cursor-pointer disabled:opacity-50"
           >
-            <IconClose className="w-3 h-3" />
-            <span>Reset Filters</span>
+            <IconRefresh className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-indigo-600' : ''}`} />
           </button>
-        )}
+        </div>
       </div>
 
       {/* ৩. কানবান কলামসমূহ */}
@@ -268,30 +415,40 @@ export default function BoardPage() {
             issues={displayColumns[status]}
             onMoveIssue={handleMoveIssue}
             onSelectIssue={setSelectedIssue}
-            onQuickCreate={() => setIsModalOpen(true)}
+            onQuickCreate={isTester || isAdmin ? () => setIsModalOpen(true) : null}
+            readOnly={isManager}
           />
         ))}
       </div>
 
-      {/* ৪. নতুন ইস্যু তৈরির মোডাল */}
-      <CreateIssueModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreate={createIssue}
-      />
+      {/* ৪. নতুন ইস্যু তৈরির মোডাল (শুধুমাত্র টেস্টার এবং এডমিনের জন্য) */}
+      {(isTester || isAdmin) && (
+        <CreateIssueModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onCreate={async (issueData) => {
+            await createIssue(issueData);
+            refresh();
+          }}
+          projectId={activeProjectId}
+        />
+      )}
 
       {/* ৫. ইস্যুর বিস্তারিত ড্রয়ার */}
       {selectedIssue && (
         <IssueDetailsDrawer
           issue={selectedIssue}
           onClose={() => setSelectedIssue(null)}
+          readOnly={isManager}
           onUpdated={(updated) => {
             updateIssue(updated);
             setSelectedIssue(updated);
+            refresh();
           }}
           onDeleted={(deletedId) => {
             deleteIssue(deletedId);
             setSelectedIssue(null);
+            refresh();
           }}
         />
       )}

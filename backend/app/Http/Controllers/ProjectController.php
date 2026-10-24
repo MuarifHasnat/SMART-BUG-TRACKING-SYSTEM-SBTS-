@@ -15,8 +15,46 @@ class ProjectController extends Controller
     // সব প্রজেক্টের তালিকা দেখা
     public function index(): JsonResponse
     {
-        $projects = Project::latest()->get();
+        $projects = Project::withCount(['issues', 'members'])->latest()->get();
         return response()->json(['data' => $projects]);
+    }
+
+    // নির্দিষ্ট প্রজেক্ট ও তার মেম্বার দেখা
+    public function show(Project $project): JsonResponse
+    {
+        $project->load(['members:id,name,email,role']);
+        $project->loadCount(['issues', 'members']);
+        return response()->json(['data' => $project]);
+    }
+
+    // প্রজেক্টের মেম্বার ও উপলব্ধ ডেভেলপারদের তালিকা
+    public function getMembers(Project $project): JsonResponse
+    {
+        $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get();
+        $memberIds = $members->pluck('id')->toArray();
+
+        $allUsers = User::select('id', 'name', 'email', 'role')->orderBy('name')->get();
+        $availableUsers = $allUsers->map(function ($u) use ($memberIds) {
+            $roleVal = $u->role instanceof \BackedEnum ? $u->role->value : $u->role;
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'role' => $roleVal,
+                'is_assigned' => in_array($u->id, $memberIds, true),
+            ];
+        });
+
+        return response()->json([
+            'project' => [
+                'id' => $project->id,
+                'name' => $project->name,
+                'key' => $project->key,
+                'description' => $project->description,
+            ],
+            'members' => $members,
+            'available_users' => $availableUsers,
+        ]);
     }
 
     // ধাপ ২: নতুন প্রজেক্ট তৈরি করা (Jira স্টাইল)
@@ -34,29 +72,52 @@ class ProjectController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
+        // Automatically assign creator (Admin/Manager) as member
+        if ($request->user()) {
+            $userRole = $request->user()->role instanceof \BackedEnum ? $request->user()->role->value : $request->user()->role;
+            $project->members()->attach($request->user()->id, ['role_in_project' => $userRole]);
+        }
+
         return response()->json([
             'message' => 'Project created successfully.',
-            'data' => $project,
+            'data' => $project->load('members'),
         ], 201);
     }
 
-    // ধাপ ৩: প্রজেক্টে ডেভেলপার তৈরি ও অ্যাসাইন করা
+    // ধাপ ৩: প্রজেক্টে ডেভেলপার তৈরি ও অ্যাসাইন করা (১ ক্লিকেই অ্যাসাইন)
     public function assignMembers(Request $request, Project $project): JsonResponse
     {
         $validated = $request->validate([
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'existing_user_ids' => ['nullable', 'array'],
+            'existing_user_ids.*' => ['integer', 'exists:users,id'],
             'new_members' => ['nullable', 'array'],
             'new_members.*.name' => ['required', 'string', 'max:255'],
             'new_members.*.email' => ['required', 'email', 'max:255'],
             'new_members.*.role' => ['required', 'in:DEVELOPER,QA_TESTER,PROJECT_MANAGER'],
             'new_members.*.password' => ['nullable', 'string', 'min:6'],
-            'existing_user_ids' => ['nullable', 'array'],
-            'existing_user_ids.*' => ['integer', 'exists:users,id'],
         ]);
 
         $assignedUsers = [];
 
         DB::transaction(function () use ($validated, $project, $request, &$assignedUsers) {
-            // ১. নতুন ডেভেলপার থাকলে তাদের অ্যাকাউন্ট তৈরি বা আপডেট করা
+            // ১. একক ডেভেলপার সিলেক্ট করলে বা ক্লিক করলে (Click to Add)
+            $userIds = [];
+            if (!empty($validated['user_id'])) {
+                $userIds[] = (int) $validated['user_id'];
+            }
+            if (!empty($validated['existing_user_ids'])) {
+                $userIds = array_merge($userIds, $validated['existing_user_ids']);
+            }
+
+            if (!empty($userIds)) {
+                $existingUsers = User::whereIn('id', array_unique($userIds))->get();
+                foreach ($existingUsers as $existingUser) {
+                    $assignedUsers[$existingUser->id] = $existingUser;
+                }
+            }
+
+            // ২. নতুন মেম্বার তৈরি করলে
             foreach ($validated['new_members'] ?? [] as $memberData) {
                 $user = User::firstOrCreate(
                     ['email' => $memberData['email']],
@@ -69,37 +130,63 @@ class ProjectController extends Controller
                 $assignedUsers[$user->id] = $user;
             }
 
-            // ২. আগে থেকে থাকা ডেভেলপার সিলেক্ট করলে তাদের যুক্ত করা
-            if (!empty($validated['existing_user_ids'])) {
-                $existingUsers = User::whereIn('id', $validated['existing_user_ids'])->get();
-                foreach ($existingUsers as $existingUser) {
-                    $assignedUsers[$existingUser->id] = $existingUser;
-                }
+            // ৩. project_user পিভট টেবিলে অ্যাসাইন করা
+            $syncData = [];
+            foreach ($assignedUsers as $user) {
+                $roleVal = $user->role instanceof \BackedEnum ? $user->role->value : $user->role;
+                $syncData[$user->id] = ['role_in_project' => $roleVal ?? 'DEVELOPER'];
+            }
+            if (!empty($syncData)) {
+                $project->members()->syncWithoutDetaching($syncData);
             }
 
-            // ৩. প্রত্যেক অ্যাসাইন করা ডেভেলপারের জন্য বোর্ডে একটি করে Starter Task তৈরি করা
-            $orderIndex = Issue::where('project_id', $project->id)->max('order_index') ?? -1;
+            // ৪. অপশনাল: অনবোর্ডিং স্টার্টার টাস্ক তৈরি করা
+            if ($request->boolean('create_starter_tasks', false)) {
+                $orderIndex = Issue::where('project_id', $project->id)->max('order_index') ?? -1;
+                $reporterId = $request->user()?->id ?? $project->members()->first()?->id;
 
-            foreach ($assignedUsers as $developer) {
-                $orderIndex++;
-                Issue::create([
-                    'project_id' => $project->id,
-                    'reporter_id' => $request->user()->id,
-                    'assignee_id' => $developer->id,
-                    'title' => "Onboarding setup for {$developer->name}",
-                    'description' => "Welcome to project {$project->name} ({$project->key}). Complete initial environment setup.",
-                    'status' => 'OPEN',
-                    'priority' => 'MEDIUM',
-                    'story_points' => 2,
-                    'order_index' => $orderIndex,
-                ]);
+                foreach ($assignedUsers as $member) {
+                    $memberRole = $member->role instanceof \BackedEnum ? $member->role->value : $member->role;
+                    if ($memberRole === 'PROJECT_MANAGER' || $memberRole === 'ADMIN') {
+                        continue;
+                    }
+
+                    $orderIndex++;
+                    $taskTitle = $memberRole === 'QA_TESTER'
+                        ? "QA test suite & verification setup for {$member->name}"
+                        : "Initial codebase & environment setup for {$member->name}";
+
+                    Issue::create([
+                        'project_id' => $project->id,
+                        'reporter_id' => $reporterId ?? $member->id,
+                        'assignee_id' => $member->id,
+                        'title' => $taskTitle,
+                        'description' => "Welcome to project {$project->name} ({$project->key}). Complete environment setup and verify access to modules.",
+                        'status' => 'OPEN',
+                        'priority' => 'MEDIUM',
+                        'story_points' => 2,
+                        'order_index' => $orderIndex,
+                    ]);
+                }
             }
         });
 
         return response()->json([
             'message' => 'Developers assigned to project successfully.',
-            'project' => $project,
-            'assigned_members' => array_values($assignedUsers),
+            'project' => $project->fresh(['members']),
+            'assigned_members' => $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get(),
+        ]);
+    }
+
+    // প্রজেক্ট থেকে ডেভেলপার বাদ দেওয়া
+    public function removeMember(Request $request, Project $project, User $user): JsonResponse
+    {
+        $project->members()->detach($user->id);
+
+        return response()->json([
+            'message' => "{$user->name} has been removed from {$project->name}.",
+            'project' => $project->fresh(['members']),
+            'assigned_members' => $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get(),
         ]);
     }
 

@@ -1,11 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi, setToken, getToken } from '../services/api';
+import { authApi, setToken, getToken, apiUrl } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('auth_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => {
+    const token = getToken();
+    const saved = window.localStorage.getItem('auth_user');
+    return Boolean(token && !saved);
+  });
 
   useEffect(() => {
     let active = true;
@@ -20,19 +31,32 @@ export function AuthProvider({ children }) {
 
     authApi.me()
       .then((result) => {
-        if (active) setUser(result?.user || null);
+        if (active && result?.user) {
+          setUser(result.user);
+          window.localStorage.setItem('auth_user', JSON.stringify(result.user));
+        }
       })
-      .catch(() => {
-        setToken(null);
-        if (active) setUser(null);
+      .catch((err) => {
+        // Only wipe the session if backend explicitly reports 401 Unauthorized
+        if (err?.status === 401) {
+          setToken(null);
+          window.localStorage.removeItem('auth_user');
+          if (active) setUser(null);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
 
     const handleAuthChange = () => {
-      if (!getToken() && active) {
+      const currentToken = getToken();
+      if (!currentToken && active) {
         setUser(null);
+      } else if (currentToken && active) {
+        try {
+          const saved = window.localStorage.getItem('auth_user');
+          if (saved) setUser(JSON.parse(saved));
+        } catch {}
       }
     };
     window.addEventListener('sbts:auth-change', handleAuthChange);
@@ -47,7 +71,31 @@ export function AuthProvider({ children }) {
     const result = await authApi.login(credentials);
     setToken(result.token);
     setUser(result.user);
+    if (result.user) {
+      window.localStorage.setItem('auth_user', JSON.stringify(result.user));
+    }
     return result.user;
+  }, []);
+
+  const register = useCallback(async (formData) => {
+    const res = await fetch(apiUrl('/api/auth/register'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(formData),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Registration failed.');
+    }
+    setToken(data.token);
+    setUser(data.user);
+    if (data.user) {
+      window.localStorage.setItem('auth_user', JSON.stringify(data.user));
+    }
+    return data;
   }, []);
 
   const logout = useCallback(async () => {
@@ -65,7 +113,10 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout, authenticated: Boolean(user) }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout, authenticated: Boolean(user) }),
+    [user, loading, login, register, logout]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

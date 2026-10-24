@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useProject } from '../context/ProjectContext';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import MetricCards from '../components/dashboard/MetricCards';
 import WorkloadGrid from '../components/dashboard/WorkloadGrid';
@@ -14,6 +15,7 @@ import {
   IconChevronRight,
   IconBug,
   IconSparkles,
+  IconArrowLeft,
 } from '../components/common/Icons';
 
 const PRIORITY_BADGE = {
@@ -32,25 +34,27 @@ const STATUS_PILL = {
 };
 
 export default function DashboardPage() {
+  const { activeProjectId, activeProject } = useProject();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!activeProjectId) return;
     try {
       setLoading(true);
-      const res = await fetchDashboard(1);
+      const res = await fetchDashboard(activeProjectId);
       setData(res);
     } catch (err) {
       console.error('Failed to load dashboard:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeProjectId]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   if (loading) {
     return (
@@ -73,17 +77,17 @@ export default function DashboardPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       {/* Workspace Header */}
       <WorkspaceHeader
-        title="Executive Dashboard"
-        subtitle="Sprint metrics, workload distribution & real-time activity stream"
+        title={`${activeProject?.name || 'Executive'} · Dashboard`}
+        subtitle={`Sprint metrics, workload distribution & real-time activity stream for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
-            <ExportPdfButton projectId={1} />
+            <ExportPdfButton projectId={activeProjectId} />
             <Link
               to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
             >
-              <IconKanban className="w-3.5 h-3.5" />
-              <span>Open Kanban</span>
+              <IconArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Kanban Board</span>
             </Link>
           </div>
         }

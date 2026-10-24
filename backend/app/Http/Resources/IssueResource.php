@@ -18,6 +18,8 @@ class IssueResource extends JsonResource
             'story_points' => $this->story_points,
             'order_index' => $this->order_index,
             'project_id' => $this->project_id,
+            'assignee_id' => $this->assignee_id,
+            'reporter_id' => $this->reporter_id,
             'assignee' => $this->assignee ? [
                 'id' => $this->assignee->id,
                 'name' => $this->assignee->name,

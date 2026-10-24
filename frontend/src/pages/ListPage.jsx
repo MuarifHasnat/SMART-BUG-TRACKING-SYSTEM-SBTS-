@@ -1,38 +1,49 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useProject } from '../context/ProjectContext';
 import { IssueTable } from '../components/issues/IssueTable';
 import { api } from '../services/api';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
-import { IconKanban, IconClock, IconPlus } from '../components/common/Icons';
+import { IconKanban, IconClock, IconPlus, IconTeam, IconArrowLeft, IconBug } from '../components/common/Icons';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
 
 export default function ListPage() {
+  const { user } = useAuth();
+  const { activeProjectId, activeProject } = useProject();
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const loadIssues = () => {
+  const role = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
+  const isManager = role === 'PROJECT_MANAGER';
+  const isTester = role === 'QA_TESTER';
+  const isAdmin = role === 'ADMIN';
+
+  const loadIssues = useCallback(() => {
+    if (!activeProjectId) return;
     setLoading(true);
-    api('/issues?project_id=1')
+    api(`/issues?project_id=${activeProjectId}`)
       .then((res) => setIssues(res.data || []))
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  };
+  }, [activeProjectId]);
 
   useEffect(() => {
     loadIssues();
-  }, []);
+  }, [loadIssues]);
 
   const handleCreate = async (formData) => {
     try {
       const form = new FormData();
-      form.append('project_id', '1');
+      form.append('project_id', activeProjectId);
       form.append('title', formData.title);
       form.append('description', formData.description || '');
       form.append('priority', formData.priority);
       form.append('status', 'OPEN');
+      if (formData.assignee_id) form.append('assignee_id', formData.assignee_id);
       if (formData.story_points) form.append('story_points', formData.story_points);
       if (formData.file) form.append('file', formData.file);
 
@@ -46,24 +57,45 @@ export default function ListPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
       <WorkspaceHeader
-        title="Sprint Issues Directory"
-        subtitle="Comprehensive tabular view, multi-column sorting, and deep defect filtering"
+        title={`${activeProject?.name || 'Sprint'} · Issues Directory`}
+        subtitle={`Comprehensive tabular view and defect filtering for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span>Create Issue</span>
-            </button>
+            {isTester && (
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-card transition cursor-pointer"
+              >
+                <IconBug className="w-3.5 h-3.5" />
+                <span>Report Bug (QA)</span>
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
+              >
+                <IconPlus className="w-3.5 h-3.5" />
+                <span>Create Issue</span>
+              </button>
+            )}
+            {isManager && (
+              <Link
+                to="/team"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
+              >
+                <IconTeam className="w-3.5 h-3.5" />
+                <span>Manage Team</span>
+              </Link>
+            )}
             <Link
               to="/board"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
             >
-              <IconKanban className="w-3.5 h-3.5 text-slate-500" />
-              <span>Switch to Board</span>
+              <IconArrowLeft className="w-3.5 h-3.5 text-slate-500" />
+              <span>Back to Kanban Board</span>
             </Link>
           </div>
         }
@@ -99,6 +131,7 @@ export default function ListPage() {
         <IssueDetailsDrawer
           issue={selectedIssue}
           onClose={() => setSelectedIssue(null)}
+          readOnly={isManager}
           onUpdated={(updated) => {
             setIssues((current) =>
               current.map((issue) => (issue.id === updated.id ? updated : issue))
@@ -113,11 +146,14 @@ export default function ListPage() {
       )}
 
       {/* Create Issue Modal */}
-      <CreateIssueModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreate={handleCreate}
-      />
+      {!isManager && (
+        <CreateIssueModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onCreate={handleCreate}
+          projectId={activeProjectId}
+        />
+      )}
     </div>
   );
 }
