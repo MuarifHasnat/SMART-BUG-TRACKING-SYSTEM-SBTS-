@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import NotificationDropdown from '../common/NotificationDropdown';
 import ProjectSwitcher from '../common/ProjectSwitcher';
@@ -242,7 +242,7 @@ export default function AppLayout({ children }) {
 
         {/* Scrollable Page View Body */}
         <main className="flex-1 overflow-y-auto bg-slate-50">
-          {children}
+          {children || <Outlet />}
         </main>
       </div>
     </div>

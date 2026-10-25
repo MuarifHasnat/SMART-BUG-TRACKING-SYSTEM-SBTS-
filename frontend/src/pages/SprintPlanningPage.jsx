@@ -4,30 +4,63 @@ import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import { api } from '../services/api';
+import { appCache } from '../services/cache';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import { IconKanban, IconAnalytics, IconClock, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
 
 export default function SprintPlanningPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject } = useProject();
-  const [issues, setIssues] = useState([]);
-  const [loading, setLoading] = useState(true);
+
+  const cachedIssues = activeProjectId ? appCache.get(`issues_${activeProjectId}`) : null;
+  const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
+
+  const [issues, setIssues] = useState(() => (hasCached ? cachedIssues : []));
+  const [loading, setLoading] = useState(!hasCached);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
   const isManager = user?.role === 'PROJECT_MANAGER';
 
-  const loadIssues = useCallback(() => {
+  const loadIssues = useCallback((isBackground = false) => {
     if (!activeProjectId) return;
-    setLoading(true);
+    const currentCached = appCache.get(`issues_${activeProjectId}`);
+    const hasData = Array.isArray(currentCached) && currentCached.length > 0;
+
+    if (!isBackground && !hasData) {
+      setLoading(true);
+    }
+
     api(`/issues?project_id=${activeProjectId}`)
-      .then((res) => setIssues(res.data || []))
+      .then((res) => {
+        const list = res.data || [];
+        setIssues(list);
+        appCache.set(`issues_${activeProjectId}`, list);
+      })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, [activeProjectId]);
 
   useEffect(() => {
-    loadIssues();
-  }, [loadIssues]);
+    if (!activeProjectId) return;
+    const cached = appCache.get(`issues_${activeProjectId}`);
+    if (Array.isArray(cached) && cached.length > 0) {
+      setIssues(cached);
+      setLoading(false);
+      loadIssues(true);
+    } else {
+      loadIssues(false);
+    }
+  }, [activeProjectId, loadIssues]);
+
+  useEffect(() => {
+    if (!activeProjectId) return;
+    const unsubscribe = appCache.subscribe(`issues_${activeProjectId}`, (updated) => {
+      if (Array.isArray(updated)) {
+        setIssues(updated);
+      }
+    });
+    return unsubscribe;
+  }, [activeProjectId]);
 
   const totalPoints = issues.reduce((acc, i) => acc + (Number(i.story_points) || 1), 0);
   const openIssues = issues.filter((i) => i.status === 'OPEN');

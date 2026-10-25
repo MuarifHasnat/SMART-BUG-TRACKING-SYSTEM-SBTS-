@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import { IssueTable } from '../components/issues/IssueTable';
 import { api } from '../services/api';
+import { appCache } from '../services/cache';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import { IconKanban, IconClock, IconPlus, IconTeam, IconArrowLeft, IconBug } from '../components/common/Icons';
@@ -12,8 +13,12 @@ import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
 export default function ListPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject } = useProject();
-  const [issues, setIssues] = useState([]);
-  const [loading, setLoading] = useState(true);
+
+  const cachedIssues = activeProjectId ? appCache.get(`issues_${activeProjectId}`) : null;
+  const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
+
+  const [issues, setIssues] = useState(() => (hasCached ? cachedIssues : []));
+  const [loading, setLoading] = useState(!hasCached);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -22,18 +27,46 @@ export default function ListPage() {
   const isTester = role === 'QA_TESTER';
   const isAdmin = role === 'ADMIN';
 
-  const loadIssues = useCallback(() => {
+  const loadIssues = useCallback((isBackground = false) => {
     if (!activeProjectId) return;
-    setLoading(true);
+    const currentCached = appCache.get(`issues_${activeProjectId}`);
+    const hasData = Array.isArray(currentCached) && currentCached.length > 0;
+
+    if (!isBackground && !hasData) {
+      setLoading(true);
+    }
+
     api(`/issues?project_id=${activeProjectId}`)
-      .then((res) => setIssues(res.data || []))
+      .then((res) => {
+        const list = res.data || [];
+        setIssues(list);
+        appCache.set(`issues_${activeProjectId}`, list);
+      })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, [activeProjectId]);
 
   useEffect(() => {
-    loadIssues();
-  }, [loadIssues]);
+    if (!activeProjectId) return;
+    const cached = appCache.get(`issues_${activeProjectId}`);
+    if (Array.isArray(cached) && cached.length > 0) {
+      setIssues(cached);
+      setLoading(false);
+      loadIssues(true);
+    } else {
+      loadIssues(false);
+    }
+  }, [activeProjectId, loadIssues]);
+
+  useEffect(() => {
+    if (!activeProjectId) return;
+    const unsubscribe = appCache.subscribe(`issues_${activeProjectId}`, (updated) => {
+      if (Array.isArray(updated)) {
+        setIssues(updated);
+      }
+    });
+    return unsubscribe;
+  }, [activeProjectId]);
 
   const handleCreate = async (formData) => {
     try {
@@ -47,8 +80,17 @@ export default function ListPage() {
       if (formData.story_points) form.append('story_points', formData.story_points);
       if (formData.file) form.append('file', formData.file);
 
-      await api('/issues', { method: 'POST', body: form });
-      loadIssues();
+      const res = await api('/issues', { method: 'POST', body: form });
+      const created = res?.data;
+      if (created) {
+        setIssues((prev) => {
+          const next = [created, ...prev];
+          appCache.set(`issues_${activeProjectId}`, next);
+          return next;
+        });
+      } else {
+        loadIssues(true);
+      }
     } catch (err) {
       alert(`Could not create issue: ${err.message}`);
     }
@@ -117,7 +159,11 @@ export default function ListPage() {
             if (!window.confirm(`Permanently delete "${title}"? This cannot be undone.`)) return;
             try {
               await api(`/issues/${issueId}`, { method: 'DELETE' });
-              setIssues((current) => current.filter((i) => i.id !== issueId));
+              setIssues((current) => {
+                const next = current.filter((i) => i.id !== issueId);
+                appCache.set(`issues_${activeProjectId}`, next);
+                return next;
+              });
               if (selectedIssue?.id === issueId) setSelectedIssue(null);
             } catch (err) {
               alert(`Could not delete issue: ${err.message}`);
@@ -133,13 +179,19 @@ export default function ListPage() {
           onClose={() => setSelectedIssue(null)}
           readOnly={isManager}
           onUpdated={(updated) => {
-            setIssues((current) =>
-              current.map((issue) => (issue.id === updated.id ? updated : issue))
-            );
+            setIssues((current) => {
+              const next = current.map((issue) => (issue.id === updated.id ? updated : issue));
+              appCache.set(`issues_${activeProjectId}`, next);
+              return next;
+            });
             setSelectedIssue(updated);
           }}
           onDeleted={(deletedId) => {
-            setIssues((current) => current.filter((issue) => issue.id !== deletedId));
+            setIssues((current) => {
+              const next = current.filter((issue) => issue.id !== deletedId);
+              appCache.set(`issues_${activeProjectId}`, next);
+              return next;
+            });
             setSelectedIssue(null);
           }}
         />

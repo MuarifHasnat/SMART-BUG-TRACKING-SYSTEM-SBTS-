@@ -7,6 +7,7 @@ import WorkloadGrid from '../components/dashboard/WorkloadGrid';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import { fetchDashboard } from '../services/analyticsService';
+import { appCache } from '../services/cache';
 import {
   IconKanban,
   IconIssues,
@@ -35,16 +36,22 @@ const STATUS_PILL = {
 
 export default function DashboardPage() {
   const { activeProjectId, activeProject } = useProject();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+  const cachedData = activeProjectId ? appCache.get(`dashboard_${activeProjectId}`) : null;
+  const [data, setData] = useState(() => cachedData || null);
+  const [loading, setLoading] = useState(!cachedData);
   const [selectedIssue, setSelectedIssue] = useState(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isBackground = false) => {
     if (!activeProjectId) return;
-    try {
+    const currentCached = appCache.get(`dashboard_${activeProjectId}`);
+    if (!isBackground && !currentCached) {
       setLoading(true);
+    }
+    try {
       const res = await fetchDashboard(activeProjectId);
       setData(res);
+      appCache.set(`dashboard_${activeProjectId}`, res);
     } catch (err) {
       console.error('Failed to load dashboard:', err);
     } finally {
@@ -53,8 +60,16 @@ export default function DashboardPage() {
   }, [activeProjectId]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (!activeProjectId) return;
+    const cached = appCache.get(`dashboard_${activeProjectId}`);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      loadData(true);
+    } else {
+      loadData(false);
+    }
+  }, [activeProjectId, loadData]);
 
   if (loading) {
     return (

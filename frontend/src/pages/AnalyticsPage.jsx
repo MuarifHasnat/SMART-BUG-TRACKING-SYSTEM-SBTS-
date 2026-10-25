@@ -6,29 +6,50 @@ import BurndownChart from '../components/analytics/BurndownChart';
 import StatusBreakdownBars from '../components/analytics/StatusBreakdownBars';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import { fetchBurndown, fetchDashboard } from '../services/analyticsService';
+import { appCache } from '../services/cache';
 import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
 
 export default function AnalyticsPage() {
   const { activeProjectId, activeProject } = useProject();
-  const [burndown, setBurndown] = useState(null);
-  const [dashboard, setDashboard] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  const loadAnalytics = useCallback(() => {
+  const cachedBurndown = activeProjectId ? appCache.get(`burndown_${activeProjectId}`) : null;
+  const cachedDashboard = activeProjectId ? appCache.get(`dashboard_${activeProjectId}`) : null;
+  const hasCached = Boolean(cachedBurndown);
+
+  const [burndown, setBurndown] = useState(() => cachedBurndown || null);
+  const [dashboard, setDashboard] = useState(() => cachedDashboard || null);
+  const [loading, setLoading] = useState(!hasCached);
+
+  const loadAnalytics = useCallback((isBackground = false) => {
     if (!activeProjectId) return;
-    setLoading(true);
+    const currentCached = appCache.get(`burndown_${activeProjectId}`);
+    if (!isBackground && !currentCached) {
+      setLoading(true);
+    }
     Promise.all([fetchBurndown(activeProjectId), fetchDashboard(activeProjectId)])
       .then(([bRes, dRes]) => {
         setBurndown(bRes);
         setDashboard(dRes);
+        appCache.set(`burndown_${activeProjectId}`, bRes);
+        appCache.set(`dashboard_${activeProjectId}`, dRes);
       })
       .catch((err) => console.error('Failed to load analytics:', err))
       .finally(() => setLoading(false));
   }, [activeProjectId]);
 
   useEffect(() => {
-    loadAnalytics();
-  }, [loadAnalytics]);
+    if (!activeProjectId) return;
+    const bCached = appCache.get(`burndown_${activeProjectId}`);
+    const dCached = appCache.get(`dashboard_${activeProjectId}`);
+    if (bCached) {
+      setBurndown(bCached);
+      if (dCached) setDashboard(dCached);
+      setLoading(false);
+      loadAnalytics(true);
+    } else {
+      loadAnalytics(false);
+    }
+  }, [activeProjectId, loadAnalytics]);
 
   if (loading) {
     return (

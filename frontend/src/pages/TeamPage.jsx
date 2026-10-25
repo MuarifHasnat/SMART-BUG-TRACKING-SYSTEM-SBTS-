@@ -18,6 +18,7 @@ import {
   IconArrowLeft,
 } from '../components/common/Icons';
 import { api } from '../services/api';
+import { appCache } from '../services/cache';
 
 const getAvatarGradient = (name = '') => {
   const gradients = [
@@ -42,9 +43,10 @@ export default function TeamPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject, projects, setActiveProjectId, refreshProjects } = useProject();
 
-  const [assignedMembers, setAssignedMembers] = useState([]);
-  const [availableUsers, setAvailableUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedTeam = activeProjectId ? appCache.get(`team_${activeProjectId}`) : null;
+  const [assignedMembers, setAssignedMembers] = useState(() => cachedTeam?.members || []);
+  const [availableUsers, setAvailableUsers] = useState(() => cachedTeam?.available_users || []);
+  const [loading, setLoading] = useState(!cachedTeam);
   const [assigningId, setAssigningId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -66,13 +68,19 @@ export default function TeamPage() {
   const isAdmin = role === 'ADMIN';
 
   // Load project members and available workspace users
-  const loadProjectTeam = useCallback(async () => {
+  const loadProjectTeam = useCallback(async (isBackground = false) => {
     if (!activeProjectId) return;
-    try {
+    const currentCached = appCache.get(`team_${activeProjectId}`);
+    if (!isBackground && !currentCached) {
       setLoading(true);
+    }
+    try {
       const res = await api(`/projects/${activeProjectId}/members`);
-      setAssignedMembers(res.members || []);
-      setAvailableUsers(res.available_users || []);
+      const members = res.members || [];
+      const available = res.available_users || [];
+      setAssignedMembers(members);
+      setAvailableUsers(available);
+      appCache.set(`team_${activeProjectId}`, { members, available_users: available });
     } catch (err) {
       console.error('Failed to load project team:', err);
     } finally {
@@ -81,14 +89,23 @@ export default function TeamPage() {
   }, [activeProjectId]);
 
   useEffect(() => {
-    loadProjectTeam();
-  }, [loadProjectTeam]);
+    if (!activeProjectId) return;
+    const cached = appCache.get(`team_${activeProjectId}`);
+    if (cached) {
+      setAssignedMembers(cached.members || []);
+      setAvailableUsers(cached.available_users || []);
+      setLoading(false);
+      loadProjectTeam(true);
+    } else {
+      loadProjectTeam(false);
+    }
+  }, [activeProjectId, loadProjectTeam]);
 
   // Click-to-add developer to project
   const handleAssignDeveloper = async (dev) => {
     try {
       setAssigningId(dev.id);
-      const res = await api(`/projects/${activeProjectId}/members`, {
+      await api(`/projects/${activeProjectId}/members`, {
         method: 'POST',
         body: JSON.stringify({
           user_id: dev.id,
@@ -99,7 +116,10 @@ export default function TeamPage() {
       // Update local state immediately
       setAssignedMembers((prev) => {
         if (prev.some((m) => m.id === dev.id)) return prev;
-        return [...prev, dev];
+        const next = [...prev, dev];
+        const updatedAvailable = availableUsers.map((u) => (u.id === dev.id ? { ...u, is_assigned: true } : u));
+        appCache.set(`team_${activeProjectId}`, { members: next, available_users: updatedAvailable });
+        return next;
       });
 
       setAvailableUsers((prev) =>
@@ -127,10 +147,11 @@ export default function TeamPage() {
         method: 'DELETE',
       });
 
-      setAssignedMembers((prev) => prev.filter((m) => m.id !== member.id));
-      setAvailableUsers((prev) =>
-        prev.map((u) => (u.id === member.id ? { ...u, is_assigned: false } : u))
-      );
+      const nextMembers = assignedMembers.filter((m) => m.id !== member.id);
+      const nextAvailable = availableUsers.map((u) => (u.id === member.id ? { ...u, is_assigned: false } : u));
+      setAssignedMembers(nextMembers);
+      setAvailableUsers(nextAvailable);
+      appCache.set(`team_${activeProjectId}`, { members: nextMembers, available_users: nextAvailable });
 
       refreshProjects?.();
       setNotification(`Removed ${member.name} from ${activeProject?.name}.`);

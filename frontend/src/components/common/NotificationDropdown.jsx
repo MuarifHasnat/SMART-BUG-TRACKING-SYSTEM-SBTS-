@@ -44,10 +44,10 @@ export default function NotificationDropdown() {
     }
   }, []);
 
-  // Initial fetch and auto-refresh every 12 seconds
+  // Initial fetch and auto-refresh every 60 seconds
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 12000);
+    const interval = setInterval(fetchNotifications, 60000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
