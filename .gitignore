@@ -48,3 +48,6 @@ backend/database/*.sqlite-journal
 
 # Audit / Temporary Review Files
 develop_code_review.md
+
+__pycache__/
+*.pyc
