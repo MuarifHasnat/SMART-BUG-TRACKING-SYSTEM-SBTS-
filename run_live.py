@@ -7,7 +7,6 @@ import signal
 import atexit
 import subprocess
 import urllib.request
-from threading import Thread
 
 # Enable ANSI escape sequences for Windows console
 os.system('')
@@ -24,6 +23,7 @@ BACKEND_DIR = os.path.join(ROOT_DIR, 'backend')
 FRONTEND_DIR = os.path.join(ROOT_DIR, 'frontend')
 TOOLS_DIR = os.path.join(ROOT_DIR, '.tools')
 CLOUDFLARED_EXE = os.path.join(TOOLS_DIR, 'cloudflared.exe')
+TUNNEL_LOG = os.path.join(TOOLS_DIR, 'tunnel.log')
 
 # Color codes
 CYAN = '\033[96m'
@@ -56,9 +56,9 @@ def cleanup():
 atexit.register(cleanup)
 
 def signal_handler(sig, frame):
-    print(f"\n{YELLOW}🛑 Stopping all SBTS services and tunnel cleanly...{RESET}")
+    print(f"\n{YELLOW}Stopping all SBTS services and tunnel cleanly...{RESET}")
     cleanup()
-    print(f"{GREEN}✓ All services stopped. Goodbye!{RESET}\n")
+    print(f"{GREEN}All services stopped successfully. Have a great day!{RESET}\n")
     sys.exit(0)
 
 signal.signal(signal.SIGINT, signal_handler)
@@ -81,14 +81,14 @@ def ensure_cloudflared():
     if os.path.exists(CLOUDFLARED_EXE):
         return CLOUDFLARED_EXE
 
-    print(f"{CYAN}⬇️  Downloading portable cloudflared tunnel agent (~40MB)...{RESET}")
+    print(f"{CYAN}Downloading portable cloudflared tunnel agent (~40MB)...{RESET}")
     url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
     try:
         urllib.request.urlretrieve(url, CLOUDFLARED_EXE)
-        print(f"{GREEN}✓ cloudflared downloaded successfully.{RESET}")
+        print(f"{GREEN}cloudflared downloaded successfully.{RESET}")
         return CLOUDFLARED_EXE
     except Exception as e:
-        print(f"{YELLOW}⚠️  Could not auto-download cloudflared: {e}{RESET}")
+        print(f"{YELLOW}Could not auto-download cloudflared: {e}{RESET}")
         return None
 
 def setup_backend_environment():
@@ -101,7 +101,7 @@ def setup_backend_environment():
 
     # 1. Ensure .env
     if not os.path.exists(env_file):
-        print(f"{CYAN}⚙️  Configuring backend/.env with SQLite support...{RESET}")
+        print(f"{CYAN}Configuring backend/.env with SQLite support...{RESET}")
         content = ""
         if os.path.exists(env_example):
             with open(env_example, 'r', encoding='utf-8') as f:
@@ -124,15 +124,15 @@ def setup_backend_environment():
     php_sqlite_flags = ['php', '-d', 'extension=pdo_sqlite', '-d', 'extension=sqlite3', 'artisan']
 
     if 'APP_KEY=' not in env_content or 'APP_KEY=\n' in env_content or env_content.endswith('APP_KEY='):
-        print(f"{CYAN}🔑 Generating Laravel application key...{RESET}")
+        print(f"{CYAN}Generating Laravel application key...{RESET}")
         subprocess.run(php_sqlite_flags + ['key:generate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     # 4. Check if migration needed
     if os.path.getsize(db_file) == 0:
-        print(f"{CYAN}📦 Running database migrations & seeders for demo accounts...{RESET}")
+        print(f"{CYAN}Running database migrations & seeders for demo accounts...{RESET}")
         subprocess.run(php_sqlite_flags + ['migrate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(php_sqlite_flags + ['db:seed', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print(f"{GREEN}✓ Database initialized with demo accounts and sample bugs.{RESET}")
+        print(f"{GREEN}Database initialized with demo accounts and sample bugs.{RESET}")
 
 def start_backend():
     """Start Laravel artisan serve process on port 8000."""
@@ -165,33 +165,39 @@ def start_tunnel():
     cf_exe = ensure_cloudflared()
     live_url = None
 
+    if os.path.exists(TUNNEL_LOG):
+        try:
+            os.remove(TUNNEL_LOG)
+        except Exception:
+            pass
+
     if cf_exe and os.path.exists(cf_exe):
-        cmd = [cf_exe, 'tunnel', '--url', 'http://127.0.0.1:5173']
+        cmd = [cf_exe, 'tunnel', '--url', 'http://127.0.0.1:5173', '--logfile', TUNNEL_LOG]
         p = subprocess.Popen(
             cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding='utf-8',
-            errors='replace'
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
         )
         processes.append(p)
 
-        # Listen for the trycloudflare URL
+        # Wait for the trycloudflare URL to be written into tunnel.log
         start_time = time.time()
-        while time.time() - start_time < 30:
-            line = p.stdout.readline()
-            if not line:
-                time.sleep(0.1)
-                continue
-            match = re.search(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com', line)
-            if match:
-                live_url = match.group(0)
-                break
+        while time.time() - start_time < 20:
+            time.sleep(0.4)
+            if os.path.exists(TUNNEL_LOG):
+                try:
+                    with open(TUNNEL_LOG, 'r', errors='ignore') as f:
+                        content = f.read()
+                    match = re.search(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com', content)
+                    if match:
+                        live_url = match.group(0)
+                        break
+                except Exception:
+                    pass
 
     # Fallback to Pinggy SSH tunnel if cloudflare didn't return URL
     if not live_url:
-        print(f"{YELLOW}⚠️  Switching to SSH Pinggy fallback tunnel...{RESET}")
+        print(f"{YELLOW}Switching to SSH Pinggy fallback tunnel...{RESET}")
         cmd = ['ssh', '-p', '443', '-R0:localhost:5173', '-o', 'StrictHostKeyChecking=no', '-o', 'ServerAliveInterval=30', 'a.pinggy.io']
         p = subprocess.Popen(
             cmd,
@@ -203,7 +209,7 @@ def start_tunnel():
         )
         processes.append(p)
         start_time = time.time()
-        while time.time() - start_time < 20:
+        while time.time() - start_time < 15:
             line = p.stdout.readline()
             if not line:
                 time.sleep(0.1)
@@ -216,56 +222,56 @@ def start_tunnel():
     return live_url
 
 def display_dashboard(live_url, lan_ip):
-    """Render beautiful command center UI."""
+    """Render clean, 100% English command center UI."""
     os.system('cls' if sys.platform == 'win32' else 'clear')
 
-    print(f"\n{MAGENTA}{BOLD}╔═══════════════════════════════════════════════════════════════════════════════════╗{RESET}")
-    print(f"{MAGENTA}{BOLD}║         🚀 SMART BUG TRACKING SYSTEM (SBTS) — LIVE SERVER DASHBOARD 🚀            ║{RESET}")
-    print(f"{MAGENTA}{BOLD}╚═══════════════════════════════════════════════════════════════════════════════════╝{RESET}\n")
+    print(f"\n{CYAN}{BOLD}==================================================================================={RESET}")
+    print(f"{CYAN}{BOLD}          SMART BUG TRACKING SYSTEM (SBTS) - LIVE SERVER DASHBOARD                {RESET}")
+    print(f"{CYAN}{BOLD}==================================================================================={RESET}\n")
 
     if live_url:
-        print(f"  {GREEN}{BOLD}🌍 PUBLIC LIVE URL (বিশ্বের যেকোনো স্থান থেকে এক্সেসযোগ্য):{RESET}")
-        print(f"  {CYAN}{BOLD}👉  {live_url}{RESET}")
-        print(f"  {DIM}(এই লিঙ্কটি কপি করে স্যার, বন্ধু বা টিম মেম্বারদের পাঠিয়ে দিন){RESET}\n")
+        print(f"  {GREEN}{BOLD}[+] PUBLIC LIVE URL (Accessible from any phone, laptop, or browser):{RESET}")
+        print(f"  {CYAN}{BOLD}    -->  {live_url}{RESET}")
+        print(f"  {DIM}         (Copy and send this link to your teacher, peers, or evaluators){RESET}\n")
     else:
-        print(f"  {YELLOW}{BOLD}⚠️  Public tunnel is loading or offline.{RESET}\n")
+        print(f"  {YELLOW}{BOLD}[!] Public tunnel is initializing or offline.{RESET}\n")
 
-    print(f"  {BOLD}🏠 LOCAL MACHINE ACCESS:{RESET}")
-    print(f"  👉  {CYAN}http://localhost:5173{RESET}\n")
+    print(f"  {BOLD}[*] LOCAL MACHINE ACCESS:{RESET}")
+    print(f"      -->  {CYAN}http://localhost:5173{RESET}\n")
 
-    print(f"  {BOLD}📶 SAME WI-FI / LAN ACCESS (মোবাইল বা ল্যাব পিসি থেকে):{RESET}")
-    print(f"  👉  {CYAN}http://{lan_ip}:5173{RESET}\n")
+    print(f"  {BOLD}[*] SAME WI-FI / LAN ACCESS (Mobile or Lab PCs on same Wi-Fi):{RESET}")
+    print(f"      -->  {CYAN}http://{lan_ip}:5173{RESET}\n")
 
-    print(f"  {BOLD}⚙️  BACKEND API SERVER:{RESET}")
-    print(f"  👉  {DIM}http://127.0.0.1:8000 (Laravel + SQLite Active){RESET}\n")
+    print(f"  {BOLD}[*] BACKEND API SERVER:{RESET}")
+    print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel + SQLite Active){RESET}\n")
 
-    print(f"{BOLD}┌───────────────────────────────────────────────────────────────────────────────────┐{RESET}")
-    print(f"{BOLD}│ 🔑 DEMO LOGIN CREDENTIALS (টেস্টিং ও ডেমো অ্যাকাউন্ট):                             │{RESET}")
-    print(f"{BOLD}├───────────────────────────────────────────────────────────────────────────────────┤{RESET}")
-    print(f"│  👔 {BOLD}Project Manager:{RESET}  {YELLOW}manager@sbts.local{RESET}   │ Password: {GREEN}password123{RESET}          │")
-    print(f"│  💻 {BOLD}Developer:{RESET}        {YELLOW}developer@sbts.local{RESET} │ Password: {GREEN}password123{RESET}          │")
-    print(f"│  🧪 {BOLD}QA Tester:{RESET}        {YELLOW}tester@sbts.local{RESET}    │ Password: {GREEN}password123{RESET}          │")
-    print(f"│  ⚡ {BOLD}Workspace Admin:{RESET}  {YELLOW}admin@sbts.local{RESET}     │ Password: {GREEN}password123{RESET}          │")
-    print(f"{BOLD}└───────────────────────────────────────────────────────────────────────────────────┘{RESET}\n")
+    print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
+    print(f"{BOLD}  DEMO LOGIN CREDENTIALS (Pre-seeded test accounts):                              {RESET}")
+    print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
+    print(f"   Project Manager:  {YELLOW}manager@sbts.local{RESET}   | Password: {GREEN}password123{RESET}")
+    print(f"   Developer:        {YELLOW}developer@sbts.local{RESET} | Password: {GREEN}password123{RESET}")
+    print(f"   QA Tester:        {YELLOW}tester@sbts.local{RESET}    | Password: {GREEN}password123{RESET}")
+    print(f"   Workspace Admin:  {YELLOW}admin@sbts.local{RESET}     | Password: {GREEN}password123{RESET}")
+    print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}\n")
 
-    print(f"  {YELLOW}💡 নির্দেশিকা:{RESET}")
-    print(f"  1. এই টার্মিনালটি খোলা রাখুন — যতক্ষণ এটি চালু থাকবে, ততক্ষণ লাইভ লিঙ্ক কাজ করবে।")
-    print(f"  2. নতুন ল্যান্ডিং পেজ দেখতে সরাসরি লাইভ URL ভিজিট করুন।")
-    print(f"  3. সার্ভার বন্ধ করতে কীবোর্ডে {RED}{BOLD}Ctrl + C{RESET} প্রেস করুন।\n")
+    print(f"  {YELLOW}INSTRUCTIONS:{RESET}")
+    print(f"  1. Keep this terminal open. The live link remains active as long as this runs.")
+    print(f"  2. Open the Public URL on your phone or send to others to explore the system.")
+    print(f"  3. Press {RED}{BOLD}Ctrl + C{RESET} to cleanly stop all servers and close the tunnel.\n")
 
 def main():
-    print(f"\n{CYAN}{BOLD}⚡ Initializing Smart Bug Tracking System (SBTS)...{RESET}")
+    print(f"\n{CYAN}{BOLD}Initializing Smart Bug Tracking System (SBTS)...{RESET}")
 
     # 1. Setup backend environment and database
     setup_backend_environment()
 
     # 2. Start Backend
-    print(f"{CYAN}▶️  Starting Laravel Backend (Port 8000)...{RESET}")
+    print(f"{CYAN}Starting Laravel Backend (Port 8000)...{RESET}")
     start_backend()
     time.sleep(1)
 
     # 3. Start Frontend
-    print(f"{CYAN}▶️  Starting React + Vite Frontend (Port 5173)...{RESET}")
+    print(f"{CYAN}Starting React + Vite Frontend (Port 5173)...{RESET}")
     start_frontend()
     time.sleep(2)
 
@@ -273,7 +279,7 @@ def main():
     lan_ip = get_lan_ip()
 
     # 5. Start Tunnel
-    print(f"{CYAN}🌐 Creating secure public live tunnel...{RESET}")
+    print(f"{CYAN}Creating secure public live tunnel...{RESET}")
     live_url = start_tunnel()
 
     # 6. Display Dashboard
@@ -283,11 +289,6 @@ def main():
     try:
         while True:
             time.sleep(1)
-            # Ensure child processes haven't prematurely crashed
-            for p in processes:
-                if p.poll() is not None:
-                    # A process exited unexpectedly
-                    pass
     except KeyboardInterrupt:
         pass
 
