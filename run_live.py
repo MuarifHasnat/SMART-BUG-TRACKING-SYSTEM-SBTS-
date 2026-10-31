@@ -221,7 +221,7 @@ def display_dashboard(live_url, lan_ip):
     print(f"      -->  {CYAN}http://{lan_ip}:5173{RESET}\n")
 
     print(f"  {BOLD}[*] BACKEND API SERVER:{RESET}")
-    print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel Active){RESET}\n")
+    print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel + Supabase PostgreSQL Active){RESET}\n")
 
     print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
     print(f"{BOLD}  DEMO LOGIN CREDENTIALS (Pre-seeded test accounts):                              {RESET}")
