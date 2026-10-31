@@ -40,5 +40,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Tools & Local Databases
+.tools/
+*.sqlite
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+
 # Audit / Temporary Review Files
 develop_code_review.md
