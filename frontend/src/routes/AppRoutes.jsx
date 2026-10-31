@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { member1Routes } from './modules/member1.routes';
 import { member2Routes } from './modules/member2.routes';
 import { member3Routes } from './modules/member3.routes';
@@ -16,7 +16,7 @@ export default function AppRoutes() {
     ...(member3Routes || []),
   ];
 
-  const fullScreenPaths = ['/login', '/register', '/onboarding/project', '/onboarding/team'];
+  const fullScreenPaths = ['/login', '/register', '/onboarding/project', '/onboarding/team', '/landing', '/'];
   const fullScreenRoutes = allRoutes.filter((r) => fullScreenPaths.includes(r.path));
   const workspaceRoutes = allRoutes.filter((r) => !fullScreenPaths.includes(r.path));
 
@@ -25,8 +25,6 @@ export default function AppRoutes() {
       <AuthProvider>
         <ProjectProvider>
           <Routes>
-            <Route path="/" element={<Navigate to="/board" replace />} />
-
             {/* Public and Onboarding Full-Screen Routes */}
             {fullScreenRoutes.map((route, idx) => (
               <Route
@@ -71,4 +69,3 @@ export default function AppRoutes() {
     </BrowserRouter>
   );
 }
-
