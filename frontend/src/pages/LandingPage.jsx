@@ -18,7 +18,7 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#1877F2] via-[#1A73E8] to-[#0D47A1] text-white font-sans selection:bg-white selection:text-blue-800 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-[#1877F2] via-[#1A73E8] to-[#0D47A1] text-white font-sans selection:bg-white selection:text-blue-800 relative pt-20 overflow-x-clip">
       {/* Sweeping Electric Azure & Sky Blue Ambient Glows (TemplateMonster Blue Theme) */}
       <div className="absolute top-[-10rem] left-1/2 -translate-x-1/2 w-[60rem] h-[35rem] rounded-full bg-gradient-to-tr from-sky-300/35 via-cyan-400/25 to-blue-200/20 blur-[130px] pointer-events-none -z-10" />
       <div className="absolute top-[30rem] -left-[12rem] w-[40rem] h-[40rem] rounded-full bg-sky-400/25 blur-[140px] pointer-events-none -z-10" />
@@ -29,7 +29,7 @@ export default function LandingPage() {
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff15_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none -z-10 opacity-70" />
 
       {/* PERMANENT STICKY TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-50 backdrop-blur-xl bg-[#1565C0]/90 border-b border-white/20 shadow-lg">
+      <header className="fixed top-0 left-0 right-0 z-50 backdrop-blur-xl bg-[#1565C0]/95 border-b border-white/20 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
@@ -236,7 +236,7 @@ export default function LandingPage() {
       </section>
 
       {/* JIRA VS SBTS COMPARISON SECTION */}
-      <section id="jira-vs-sbts" className="py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      <section id="jira-vs-sbts" className="scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
         <div className="text-center mb-14">
           <span className="text-xs font-bold text-sky-200 uppercase tracking-widest">WHY PAY FOR BLOATWARE?</span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
@@ -342,7 +342,7 @@ export default function LandingPage() {
       </section>
 
       {/* HOW THE PROJECT WORKS (Step-by-step SDLC Workflow) */}
-      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
+      <section id="how-it-works" className="scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
         <div className="text-center mb-16">
           <span className="text-xs font-bold text-sky-200 uppercase tracking-widest">ENGINEERED FOR PRODUCTIVITY</span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
@@ -437,7 +437,7 @@ export default function LandingPage() {
       </section>
 
       {/* TAILORED FOR ROLES (Developer vs Manager vs QA) */}
-      <section id="roles" className="py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
+      <section id="roles" className="scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
         <div className="text-center mb-10">
           <span className="text-xs font-bold text-sky-200 uppercase tracking-widest">BUILT FOR EVERY ROLE</span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-white mt-2">
@@ -586,7 +586,7 @@ export default function LandingPage() {
       </section>
 
       {/* QUICK ROLE DEMO ACCOUNTS (For Instant Testing) */}
-      <section id="demo-accounts" className="py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
+      <section id="demo-accounts" className="scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
         <div className="text-center mb-12">
           <span className="text-xs font-bold text-sky-200 uppercase tracking-widest">ONE-CLICK TESTING</span>
           <h2 className="text-3xl font-extrabold text-white mt-2">
