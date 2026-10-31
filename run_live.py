@@ -92,51 +92,29 @@ def ensure_cloudflared():
         return None
 
 def setup_backend_environment():
-    """Ensure backend .env, SQLite DB, app key, and seeders exist."""
+    """Ensure backend .env and application key exist without overwriting database configs."""
     env_file = os.path.join(BACKEND_DIR, '.env')
     env_example = os.path.join(BACKEND_DIR, '.env.example')
-    db_file = os.path.join(BACKEND_DIR, 'database', 'database.sqlite')
 
-    os.makedirs(os.path.join(BACKEND_DIR, 'database'), exist_ok=True)
-
-    # 1. Ensure .env
-    if not os.path.exists(env_file):
-        print(f"{CYAN}Configuring backend/.env with SQLite support...{RESET}")
-        content = ""
-        if os.path.exists(env_example):
-            with open(env_example, 'r', encoding='utf-8') as f:
-                content = f.read()
-        content = content.replace('DB_CONNECTION=pgsql', 'DB_CONNECTION=sqlite')
-        content = content.replace('DB_HOST=your-supabase-pooler-host', '# DB_HOST=your-supabase-pooler-host')
-        content = content.replace('DB_PORT=5432', '# DB_PORT=5432')
-        content = content.replace('DB_DATABASE=postgres', 'DB_DATABASE=database/database.sqlite')
+    # 1. Ensure .env exists from .env.example if missing
+    if not os.path.exists(env_file) and os.path.exists(env_example):
+        print(f"{CYAN}Initializing backend/.env from .env.example...{RESET}")
+        with open(env_example, 'r', encoding='utf-8') as f:
+            content = f.read()
         with open(env_file, 'w', encoding='utf-8') as f:
             f.write(content)
 
-    # 2. Ensure database.sqlite file
-    if not os.path.exists(db_file):
-        open(db_file, 'w').close()
-
-    # 3. Ensure APP_KEY
-    with open(env_file, 'r', encoding='utf-8') as f:
-        env_content = f.read()
-
-    php_sqlite_flags = ['php', '-d', 'extension=pdo_sqlite', '-d', 'extension=sqlite3', 'artisan']
-
-    if 'APP_KEY=' not in env_content or 'APP_KEY=\n' in env_content or env_content.endswith('APP_KEY='):
-        print(f"{CYAN}Generating Laravel application key...{RESET}")
-        subprocess.run(php_sqlite_flags + ['key:generate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    # 4. Check if migration needed
-    if os.path.getsize(db_file) == 0:
-        print(f"{CYAN}Running database migrations & seeders for demo accounts...{RESET}")
-        subprocess.run(php_sqlite_flags + ['migrate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(php_sqlite_flags + ['db:seed', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print(f"{GREEN}Database initialized with demo accounts and sample bugs.{RESET}")
+    # 2. Ensure APP_KEY
+    if os.path.exists(env_file):
+        with open(env_file, 'r', encoding='utf-8') as f:
+            env_content = f.read()
+        if 'APP_KEY=' not in env_content or 'APP_KEY=\n' in env_content or env_content.endswith('APP_KEY='):
+            print(f"{CYAN}Generating Laravel application key...{RESET}")
+            subprocess.run(['php', 'artisan', 'key:generate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def start_backend():
     """Start Laravel artisan serve process on port 8000."""
-    cmd = ['php', '-d', 'extension=pdo_sqlite', '-d', 'extension=sqlite3', 'artisan', 'serve', '--host=127.0.0.1', '--port=8000']
+    cmd = ['php', 'artisan', 'serve', '--host=127.0.0.1', '--port=8000']
     p = subprocess.Popen(
         cmd,
         cwd=BACKEND_DIR,
@@ -243,7 +221,7 @@ def display_dashboard(live_url, lan_ip):
     print(f"      -->  {CYAN}http://{lan_ip}:5173{RESET}\n")
 
     print(f"  {BOLD}[*] BACKEND API SERVER:{RESET}")
-    print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel + SQLite Active){RESET}\n")
+    print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel Active){RESET}\n")
 
     print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
     print(f"{BOLD}  DEMO LOGIN CREDENTIALS (Pre-seeded test accounts):                              {RESET}")
@@ -262,7 +240,7 @@ def display_dashboard(live_url, lan_ip):
 def main():
     print(f"\n{CYAN}{BOLD}Initializing Smart Bug Tracking System (SBTS)...{RESET}")
 
-    # 1. Setup backend environment and database
+    # 1. Setup backend environment without altering database config
     setup_backend_environment()
 
     # 2. Start Backend
