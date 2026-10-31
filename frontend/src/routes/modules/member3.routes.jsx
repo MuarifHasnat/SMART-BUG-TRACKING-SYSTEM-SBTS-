@@ -1,10 +1,19 @@
 import React from 'react';
+import LandingPage from '../../pages/LandingPage';
 import DashboardPage from '../../pages/DashboardPage';
 import AnalyticsPage from '../../pages/AnalyticsPage';
 import TeamPage from '../../pages/TeamPage';
 import SprintPlanningPage from '../../pages/SprintPlanningPage';
 
 export const member3Routes = [
+  {
+    path: '/landing',
+    element: <LandingPage />,
+  },
+  {
+    path: '/',
+    element: <LandingPage />,
+  },
   {
     path: '/dashboard',
     element: <DashboardPage />,
