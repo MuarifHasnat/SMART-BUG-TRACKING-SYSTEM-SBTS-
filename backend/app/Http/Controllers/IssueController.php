@@ -91,20 +91,7 @@ class IssueController extends Controller
         $targetIndex = $request->input('order_index');
 
         $user = $request->user();
-        $role = $user?->role instanceof \BackedEnum ? $user->role->value : ($user?->role ?? 'DEVELOPER');
-
-        // Managers cannot update status on board
-        abort_if($role === 'PROJECT_MANAGER', 403, 'Project Managers cannot modify board status.');
-
-        // Developers cannot resolve issues (Only QA Testers and Admins can)
-        if ($role === 'DEVELOPER') {
-            abort_if($targetStatus === 'RESOLVED', 403, 'Developers cannot resolve issues. Please move to IN REVIEW for QA verification.');
-        }
-
-        // Testers cannot move issues into development (IN_PROGRESS)
-        if ($role === 'QA_TESTER') {
-            abort_if($targetStatus === 'IN_PROGRESS', 403, 'QA Testers do not write implementation code. Developers move issues to IN PROGRESS.');
-        }
+        $this->authorizeStatusTransition($request, $issue, $targetStatus);
 
         DB::transaction(function () use ($issue, $targetStatus, $targetIndex) {
             // Reorder adjacent items
@@ -149,16 +136,9 @@ class IssueController extends Controller
         abort_if($validated === [], 422, 'Provide at least one issue field to update.');
 
         $user = $request->user();
-        $role = $user?->role instanceof \BackedEnum ? $user->role->value : ($user?->role ?? 'DEVELOPER');
 
         if (isset($validated['status']) && $validated['status'] !== $issue->status->value) {
-            abort_if($role === 'PROJECT_MANAGER', 403, 'Project Managers cannot modify issue status.');
-            if ($role === 'DEVELOPER') {
-                abort_if($validated['status'] === 'RESOLVED', 403, 'Developers cannot resolve issues. Please move to IN REVIEW for QA verification.');
-            }
-            if ($role === 'QA_TESTER') {
-                abort_if($validated['status'] === 'IN_PROGRESS', 403, 'QA Testers do not write implementation code.');
-            }
+            $this->authorizeStatusTransition($request, $issue, $validated['status']);
 
             $maxIndex = Issue::where('project_id', $issue->project_id)
                 ->where('status', $validated['status'])->max('order_index');
@@ -261,6 +241,27 @@ class IssueController extends Controller
                 $user->projects()->where('projects.id', $projectId)->exists(),
                 403,
                 'You can only access issues in projects assigned to you.'
+            );
+        }
+    }
+
+    private function authorizeStatusTransition(Request $request, Issue $issue, string $targetStatus): void
+    {
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : ($user?->role ?? 'DEVELOPER');
+
+        abort_if($role === 'PROJECT_MANAGER', 403, 'Project Managers cannot modify issue status.');
+
+        if ($role === 'DEVELOPER') {
+            abort_if($targetStatus === 'RESOLVED', 403, 'Developers cannot resolve issues. Please move to IN REVIEW for QA verification.');
+        }
+
+        if ($role === 'QA_TESTER') {
+            $currentStatus = $issue->status instanceof \BackedEnum ? $issue->status->value : $issue->status;
+            abort_unless(
+                $currentStatus === 'IN_REVIEW' && $targetStatus === 'RESOLVED',
+                403,
+                'QA Testers can only move issues from IN_REVIEW to RESOLVED.'
             );
         }
     }

@@ -42,12 +42,14 @@ export const KanbanColumn = ({
   onSelectIssue,
   onQuickCreate,
   readOnly = false,
+  canDragIssues = true,
+  canDropIssues = true,
 }) => {
   const [isOver, setIsOver] = useState(false);
 
   // Drag over handler
   const handleDragOver = (e) => {
-    if (readOnly) return;
+    if (readOnly || !canDropIssues) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (!isOver) setIsOver(true);
@@ -55,7 +57,7 @@ export const KanbanColumn = ({
 
   // Drag leave handler
   const handleDragLeave = (e) => {
-    if (readOnly) return;
+    if (readOnly || !canDropIssues) return;
     if (!e.currentTarget.contains(e.relatedTarget)) {
       setIsOver(false);
     }
@@ -63,7 +65,7 @@ export const KanbanColumn = ({
 
   // Drop event handler
   const handleDrop = (e) => {
-    if (readOnly) return;
+    if (readOnly || !canDropIssues) return;
     e.preventDefault();
     setIsOver(false);
 
@@ -140,6 +142,7 @@ export const KanbanColumn = ({
               issue={issue}
               onSelect={onSelectIssue}
               readOnly={readOnly}
+              canDrag={canDragIssues}
             />
           ))
         )}

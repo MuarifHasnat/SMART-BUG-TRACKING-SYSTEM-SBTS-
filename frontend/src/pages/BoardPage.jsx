@@ -123,17 +123,10 @@ export default function BoardPage() {
     // ৩. কিউএ টেস্টারদের কর্মপরিধি (QA Tester Workflow Rules):
     // টেস্টার কোড ডেভেলপ করে না। টেস্টার রিভিউ কার্ড ভেরিফাই করে RESOLVED করে এবং ফাইনাল চেক করে CLOSED করে।
     if (isTester) {
-      if (targetStatus === 'IN_PROGRESS') {
-        alert('⚠️ Role Restriction: QA Testers do not write implementation code. Developers move issues from Open to In Progress.');
+      if (fromStatus !== 'IN_REVIEW' || targetStatus !== 'RESOLVED') {
+        alert('⚠️ QA workflow: Testers can only move issues from In Review to Resolved.');
         return;
       }
-      if (fromStatus === 'OPEN' && targetStatus === 'RESOLVED') {
-        alert('⚠️ Workflow Notice: Issues must be worked on by Developers in In Progress & In Review before QA can resolve.');
-        return;
-      }
-      // টেস্টার IN_REVIEW থেকে RESOLVED এ নিতে পারবে (ভেরিফাইড ও রেজলভড!)
-      // টেস্টার RESOLVED থেকে CLOSED এ নিতে পারবে (ক্লোজড!)
-      // টেস্টার রিওপেন করতে পারবে OPEN এ (টেস্ট ফেইলড!)
     }
 
     moveIssue(issueId, targetStatus, targetIndex);
@@ -284,9 +277,9 @@ export default function BoardPage() {
               {isManager
                 ? 'The Kanban board is view-only. You cannot move cards or edit issues. Manage project team & assign developers via "Manage Team".'
                 : isTester
-                ? 'Your responsibility is reporting bugs, testing "Resolved" cards, and moving verified fixes to "Closed" (or reopen if failed).'
+                ? 'Review issues submitted to In Review, then move verified issues from In Review to Resolved.'
                 : isDeveloper
-                ? 'Pick tasks from "Open Issues", move to "In Progress" while coding, then submit to "In Review". Developers cannot resolve bugs — QA Testers test and mark as Resolved & Closed.'
+                ? 'Pick tasks from "Open Issues", move to "In Progress" while coding, then submit to "In Review". QA Testers move verified issues from In Review to Resolved.'
                 : 'Full administrative rights across all columns, cards, and system settings.'}
             </span>
           </div>
@@ -428,6 +421,8 @@ export default function BoardPage() {
             onSelectIssue={setSelectedIssue}
             onQuickCreate={isTester || isAdmin ? () => setIsModalOpen(true) : null}
             readOnly={isManager}
+            canDragIssues={!isTester || status === 'IN_REVIEW'}
+            canDropIssues={!isTester || status === 'RESOLVED'}
           />
         ))}
       </div>
