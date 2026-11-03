@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import NotificationDropdown from '../common/NotificationDropdown';
 import ProjectSwitcher from '../common/ProjectSwitcher';
@@ -58,8 +58,6 @@ export default function AppLayout({ children }) {
   };
 
   const role = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
-  const isDeveloper = role === 'DEVELOPER';
-  if (isDeveloper && location.pathname !== '/board') return <Navigate to="/board" replace />;
   const roleInfo = ROLE_BADGE[role] || {
     label: typeof role === 'string' ? role.replace('_', ' ') : 'User',
     color: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -119,7 +117,7 @@ export default function AppLayout({ children }) {
           <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
             {!sidebarCollapsed ? 'Core Workspace' : '•••'}
           </div>
-          {NAV_ITEMS.filter((item) => !isDeveloper || item.path === '/board').map((item) => {
+          {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.path || (item.path === '/sprint' && location.pathname === '/sprint-planning');
             const Icon = item.icon;
             return (
