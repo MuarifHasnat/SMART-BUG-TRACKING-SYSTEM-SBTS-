@@ -53,6 +53,13 @@ export default function BoardPage() {
     return Object.values(columns || {}).reduce((acc, list) => acc + (list?.length || 0), 0);
   }, [columns]);
 
+  const myAssignedIssuesCount = useMemo(() => {
+    if (!user?.id) return 0;
+    return Object.values(columns || {}).flat().filter((issue) =>
+      String(issue.assignee_id || issue.assignee?.id || '') === String(user.id)
+    ).length;
+  }, [columns, user?.id]);
+
   // ফিল্টার লজিক
   const displayColumns = useMemo(() => {
     const filtered = {};
@@ -63,10 +70,7 @@ export default function BoardPage() {
 
         // ১. ডেভেলপার ফিল্টার (My Tasks Only)
         if (filterMyTasks && user) {
-          const isAssigned =
-            issue.assignee_id === user.id ||
-            issue.assignee?.id === user.id ||
-            (issue.assignee?.name && user.name && issue.assignee.name.toLowerCase().includes(user.name.toLowerCase()));
+          const isAssigned = String(issue.assignee_id || issue.assignee?.id || '') === String(user.id);
           if (!isAssigned) return false;
         }
 
@@ -209,7 +213,7 @@ export default function BoardPage() {
             }`}
           >
             <IconUser className="w-3.5 h-3.5" />
-            <span>{filterMyTasks ? 'Showing My Tasks' : 'My Tasks Only'}</span>
+            <span>{filterMyTasks ? `My Assigned Issues (${myAssignedIssuesCount})` : `My Tasks (${myAssignedIssuesCount})`}</span>
           </button>
         </div>
       );
@@ -446,6 +450,7 @@ export default function BoardPage() {
           issue={selectedIssue}
           onClose={() => setSelectedIssue(null)}
           readOnly={isManager}
+          canAssign={isManager || isAdmin}
           onUpdated={(updated) => {
             updateIssue(updated);
             setSelectedIssue(updated);

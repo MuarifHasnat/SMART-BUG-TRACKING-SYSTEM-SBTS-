@@ -30,7 +30,7 @@ const date = (value) =>
       })
     : '—';
 
-export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDeleted, readOnly = false }) {
+export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDeleted, readOnly = false, canAssign = false }) {
   if (!issue) return null;
 
   const { user } = useAuth();
@@ -56,12 +56,18 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDelete
     const onKeyDown = (event) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKeyDown);
     document.body.style.overflow = 'hidden';
-    api('/users').then((result) => setUsers(result.data || [])).catch(() => {});
+    if (canAssign && issue.project_id) {
+      api(`/projects/${issue.project_id}/members`)
+        .then((result) => setUsers((result.members || []).filter((member) => member.role === 'DEVELOPER')))
+        .catch((err) => setError(err.message || 'Could not load project developers.'));
+    } else {
+      setUsers([]);
+    }
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = '';
     };
-  }, [issue.id]);
+  }, [issue.id, issue.project_id, canAssign]);
 
   async function update(fields) {
     setSaving(true);
@@ -379,21 +385,33 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDelete
             {/* Assignee Selector */}
             <div>
               <span className="mb-1.5 block text-[10px] font-bold tracking-[.1em] text-slate-400 uppercase">
-                Assignee
+                {canAssign ? 'Assign Developer' : 'Assignee'}
               </span>
-              <select
-                value={issue.assignee?.id || issue.assignee_id || ''}
-                disabled={readOnly || saving}
-                onChange={(e) => update({ assignee_id: e.target.value ? Number(e.target.value) : null })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-100 disabled:text-slate-500 shadow-2xs cursor-pointer"
-              >
-                <option value="">Unassigned</option>
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name} · {label(user.role?.value || user.role)}
-                  </option>
-                ))}
-              </select>
+              {canAssign ? (
+                <select
+                  value={issue.assignee?.id || issue.assignee_id || ''}
+                  disabled={saving}
+                  onChange={(e) => update({ assignee_id: e.target.value ? Number(e.target.value) : null })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-100 disabled:text-slate-500 shadow-2xs cursor-pointer"
+                >
+                  <option value="">Unassigned</option>
+                  {(issue.assignee?.id || issue.assignee_id) && !users.some((member) => member.id === (issue.assignee?.id || issue.assignee_id)) && (
+                    <option value={issue.assignee?.id || issue.assignee_id}>
+                      {issue.assignee?.name || 'Current assignee'} · current
+                    </option>
+                  )}
+                  {users.map((developer) => (
+                    <option key={developer.id} value={developer.id}>
+                      {developer.name} · Developer
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+                  {issue.assignee?.name || 'Unassigned'}
+                </div>
+              )}
+              {canAssign && <p className="mt-1.5 text-[10px] text-slate-400">Choose a developer assigned to this project.</p>}
             </div>
 
             {/* Story Points */}
