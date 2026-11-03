@@ -12,6 +12,13 @@ const DEFAULT_COLUMNS = {
   CLOSED: [],
 };
 
+const PRIORITY_ORDER = {
+  CRITICAL: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
+
 // হেল্পার ফাংশন: স্ট্যাটাসকে সবসময় ক্যাপিটাল ও আন্ডারস্কোর ফরম্যাটে রূপান্তর করে (যেমন: 'in progress' -> 'IN_PROGRESS')
 export const normalizeStatus = (status) => {
   if (!status) return 'OPEN';
@@ -43,7 +50,11 @@ export const groupIssues = (rawList = []) => {
   });
 
   Object.keys(grouped).forEach((key) => {
-    grouped[key].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+    grouped[key].sort((a, b) => {
+      const priorityA = PRIORITY_ORDER[String(a.priority || '').toUpperCase()] ?? Number.MAX_SAFE_INTEGER;
+      const priorityB = PRIORITY_ORDER[String(b.priority || '').toUpperCase()] ?? Number.MAX_SAFE_INTEGER;
+      return priorityA - priorityB || (a.order_index ?? 0) - (b.order_index ?? 0);
+    });
   });
 
   return grouped;
