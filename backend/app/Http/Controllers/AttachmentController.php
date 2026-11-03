@@ -11,13 +11,15 @@ use Illuminate\Support\Facades\Storage;
 
 class AttachmentController extends Controller
 {
-    public function index(Issue $issue): JsonResponse
+    public function index(Request $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         return response()->json(['data' => $issue->attachments()->latest()->get()]);
     }
 
     public function store(Request $request, Issue $issue, CloudinaryService $storage): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:png,jpg,jpeg,gif,webp,pdf,txt,log,zip']]);
         $file = $request->file('file');
         $stored = $storage->upload($file);
@@ -32,8 +34,9 @@ class AttachmentController extends Controller
         return response()->json(['data' => $attachment], 201);
     }
 
-    public function destroy(Issue $issue, Attachment $attachment): JsonResponse
+    public function destroy(Request $request, Issue $issue, Attachment $attachment): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         abort_unless($attachment->issue_id === $issue->id, 404);
 
         $path = parse_url($attachment->path, PHP_URL_PATH) ?: '';
@@ -50,5 +53,18 @@ class AttachmentController extends Controller
         $attachment->delete();
 
         return response()->json(['message' => 'Attachment removed.']);
+    }
+
+    private function authorizeIssueProject(Request $request, Issue $issue): void
+    {
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+        if ($role === 'DEVELOPER') {
+            abort_unless(
+                $user->projects()->where('projects.id', $issue->project_id)->exists(),
+                403,
+                'You can only access issues in projects assigned to you.'
+            );
+        }
     }
 }

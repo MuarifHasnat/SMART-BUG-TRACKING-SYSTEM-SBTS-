@@ -1,10 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProject } from '../../context/ProjectContext';
+import { useAuth } from '../../context/AuthContext';
 import { IconChevronRight, IconPlus, IconCheckCircle } from './Icons';
 
 export default function ProjectSwitcher({ variant = 'sidebar' }) {
   const { projects, activeProject, activeProjectId, setActiveProjectId, loadingProjects } = useProject();
+  const { user } = useAuth();
+  const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
+  const canCreateProject = role === 'ADMIN' || role === 'PROJECT_MANAGER';
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
@@ -111,7 +115,7 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
               })}
             </div>
 
-            <div className="pt-2">
+            {canCreateProject && <div className="pt-2">
               <button
                 type="button"
                 onClick={handleCreateNew}
@@ -120,7 +124,7 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
                 <IconPlus className="w-3.5 h-3.5" />
                 <span>Create New Project</span>
               </button>
-            </div>
+            </div>}
           </div>
         )}
       </div>
@@ -202,7 +206,7 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
             })}
           </div>
 
-          <div className="pt-2">
+          {canCreateProject && <div className="pt-2">
             <button
               type="button"
               onClick={handleCreateNew}
@@ -211,7 +215,7 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
               <IconPlus className="w-3.5 h-3.5" />
               <span>Create New Project</span>
             </button>
-          </div>
+          </div>}
         </div>
       )}
     </div>

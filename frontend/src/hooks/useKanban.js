@@ -70,7 +70,12 @@ export const useKanban = (projectId = 1) => {
 
   // ১. ব্যাকএন্ড থেকে ইস্যু বা বাগ লোড করার ফাংশন
   const fetchIssues = useCallback(async (isBackground = false) => {
-    if (!projectId) return;
+    if (!projectId) {
+      setColumns(DEFAULT_COLUMNS);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
 
     const currentCached = appCache.get(`issues_${projectId}`);
     const hasData = Array.isArray(currentCached);
@@ -99,7 +104,12 @@ export const useKanban = (projectId = 1) => {
 
   // Sync columns immediately when projectId changes if cached
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId) {
+      setColumns(DEFAULT_COLUMNS);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     const cached = appCache.get(`issues_${projectId}`);
     if (Array.isArray(cached)) {
       setColumns(groupIssues(cached));
@@ -126,7 +136,7 @@ export const useKanban = (projectId = 1) => {
   useEffect(() => {
     if (!echo || !projectId) return;
 
-    const channel = echo.channel(`project.${projectId}`);
+    const channel = echo.private(`project.${projectId}`);
 
     channel.listen('.issue.moved', (event) => {
       setColumns((prev) => {

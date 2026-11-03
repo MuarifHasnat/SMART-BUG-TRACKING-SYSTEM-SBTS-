@@ -22,9 +22,17 @@ class IssueController extends Controller
     public function index(Request $request): JsonResponse
     {
         $projectId = $request->query('project_id');
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+
+        if ($role === 'DEVELOPER') {
+            $assignedProjectIds = $user->projects()->pluck('projects.id');
+            abort_if($projectId && !$assignedProjectIds->contains((int) $projectId), 403, 'You can only view issues in projects assigned to you.');
+        }
 
         $issues = Issue::with(['assignee', 'reporter'])
             ->when($projectId, fn($q) => $q->where('project_id', $projectId))
+            ->when($role === 'DEVELOPER' && !$projectId, fn($q) => $q->whereIn('project_id', $assignedProjectIds))
             ->orderBy('order_index', 'asc')
             ->get();
 
@@ -36,6 +44,7 @@ class IssueController extends Controller
     public function store(StoreIssueRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $this->authorizeProjectId($request, (int) $validated['project_id']);
 
         $assigneeId = $validated['assignee_id'] ?? null;
         if (!$assigneeId && !empty($validated['assignee'])) {
@@ -77,6 +86,7 @@ class IssueController extends Controller
 
     public function updateStatus(UpdateIssueStatusRequest $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         $targetStatus = $request->input('status');
         $targetIndex = $request->input('order_index');
 
@@ -128,6 +138,7 @@ class IssueController extends Controller
 
     public function update(Request $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         $validated = $request->validate([
             'status' => ['sometimes', new Enum(IssueStatus::class)],
             'priority' => ['sometimes', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
@@ -186,6 +197,10 @@ class IssueController extends Controller
         $title = $request->query('title');
         $projectId = $request->query('project_id');
 
+        if ($projectId) {
+            $this->authorizeProjectId($request, (int) $projectId);
+        }
+
         if (!$title || strlen($title) < 4) {
             return response()->json(['duplicates' => []]);
         }
@@ -202,6 +217,7 @@ class IssueController extends Controller
 
     public function destroy(Request $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         $user = $request->user();
         $role = $user?->role;
         $role = $role instanceof \BackedEnum ? $role->value : $role;
@@ -229,5 +245,23 @@ class IssueController extends Controller
         });
 
         return response()->json(['message' => 'Issue deleted successfully.']);
+    }
+
+    private function authorizeIssueProject(Request $request, Issue $issue): void
+    {
+        $this->authorizeProjectId($request, (int) $issue->project_id);
+    }
+
+    private function authorizeProjectId(Request $request, int $projectId): void
+    {
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+        if ($role === 'DEVELOPER') {
+            abort_unless(
+                $user->projects()->where('projects.id', $projectId)->exists(),
+                403,
+                'You can only access issues in projects assigned to you.'
+            );
+        }
     }
 }

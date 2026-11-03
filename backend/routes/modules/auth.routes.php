@@ -36,17 +36,31 @@ Route::middleware('auth:sanctum')->prefix('issues/{issue}/comments')->group(func
     Route::delete('/{comment}', [CommentController::class, 'destroy']);
 });
 
-Route::middleware('auth:sanctum')->get('/users', function () {
+Route::middleware('auth:sanctum')->get('/users', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
+    $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+    $users = User::query()->select('id', 'name', 'email', 'role')->orderBy('name');
+    if ($role === 'DEVELOPER') {
+        $projectIds = $user->projects()->pluck('projects.id');
+        $users->whereHas('projects', fn ($projects) => $projects->whereIn('projects.id', $projectIds));
+    }
     return response()->json([
-        'data' => User::query()->select('id', 'name', 'email', 'role')->orderBy('name')->get()
+        'data' => $users->get()
     ]);
 });
 
 Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\Http\Request $request) {
     $projectId = $request->query('project_id');
+    $user = $request->user();
+    $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
     $query = \App\Models\ActivityLog::with(['user:id,name,role', 'issue:id,title,status,project_id'])
         ->latest()
         ->take(25);
+
+    if ($role === 'DEVELOPER') {
+        $assignedProjectIds = $user->projects()->pluck('projects.id');
+        $query->whereHas('issue', fn ($issues) => $issues->whereIn('project_id', $assignedProjectIds));
+    }
 
     if ($projectId) {
         $query->where(function ($q) use ($projectId) {

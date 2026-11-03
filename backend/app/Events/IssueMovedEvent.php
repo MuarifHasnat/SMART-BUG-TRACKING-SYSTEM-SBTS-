@@ -3,8 +3,8 @@
 namespace App\Events;
 
 use App\Models\Issue;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -20,7 +20,7 @@ class IssueMovedEvent implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         return [
-            new Channel('project.' . $this->issue->project_id),
+            new PrivateChannel('project.' . $this->issue->project_id),
         ];
     }
 

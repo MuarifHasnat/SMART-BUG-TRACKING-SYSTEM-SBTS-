@@ -17,11 +17,13 @@ class CommentController extends Controller
 {
     public function index(Request $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         return response()->json(['data' => $issue->comments()->with('user:id,name,role')->oldest()->get()]);
     }
 
     public function store(StoreCommentRequest $request, Issue $issue): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         [$comment] = DB::transaction(function () use ($request, $issue) {
             $comment = $issue->comments()->create([
                 'user_id' => $request->user()->id,
@@ -49,6 +51,7 @@ class CommentController extends Controller
 
     public function destroy(Request $request, Issue $issue, Comment $comment): JsonResponse
     {
+        $this->authorizeIssueProject($request, $issue);
         abort_unless($comment->issue_id === $issue->id, 404, 'Comment not found on this issue.');
 
         $user = $request->user();
@@ -63,5 +66,18 @@ class CommentController extends Controller
         $comment->delete();
 
         return response()->json(['message' => 'Comment deleted successfully.']);
+    }
+
+    private function authorizeIssueProject(Request $request, Issue $issue): void
+    {
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+        if ($role === 'DEVELOPER') {
+            abort_unless(
+                $user->projects()->where('projects.id', $issue->project_id)->exists(),
+                403,
+                'You can only access issues in projects assigned to you.'
+            );
+        }
     }
 }

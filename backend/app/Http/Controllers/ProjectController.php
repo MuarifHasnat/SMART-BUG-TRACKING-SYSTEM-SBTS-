@@ -13,23 +13,29 @@ use Illuminate\Support\Facades\Hash;
 class ProjectController extends Controller
 {
     // সব প্রজেক্টের তালিকা দেখা
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $projects = Project::withCount(['issues', 'members'])->latest()->get();
+        $query = Project::withCount(['issues', 'members'])->latest();
+        if ($this->role($request) === 'DEVELOPER') {
+            $query->whereHas('members', fn ($members) => $members->where('users.id', $request->user()->id));
+        }
+        $projects = $query->get();
         return response()->json(['data' => $projects]);
     }
 
     // নির্দিষ্ট প্রজেক্ট ও তার মেম্বার দেখা
-    public function show(Project $project): JsonResponse
+    public function show(Request $request, Project $project): JsonResponse
     {
+        $this->authorizeProjectAccess($request, $project);
         $project->load(['members:id,name,email,role']);
         $project->loadCount(['issues', 'members']);
         return response()->json(['data' => $project]);
     }
 
     // প্রজেক্টের মেম্বার ও উপলব্ধ ডেভেলপারদের তালিকা
-    public function getMembers(Project $project): JsonResponse
+    public function getMembers(Request $request, Project $project): JsonResponse
     {
+        $this->authorizeTeamManagement($request);
         $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get();
         $memberIds = $members->pluck('id')->toArray();
 
@@ -60,6 +66,7 @@ class ProjectController extends Controller
     // ধাপ ২: নতুন প্রজেক্ট তৈরি করা (Jira স্টাইল)
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeTeamManagement($request);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'key' => ['required', 'string', 'max:10', 'alpha_num', 'unique:projects,key'],
@@ -209,13 +216,29 @@ class ProjectController extends Controller
 
     private function authorizeTeamManagement(Request $request): void
     {
-        $role = $request->user()?->role;
-        $role = $role instanceof \BackedEnum ? $role->value : $role;
+        $role = $this->role($request);
 
         abort_unless(
             in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true),
             403,
             'Only Admins and Project Managers can manage project members.'
         );
+    }
+
+    private function authorizeProjectAccess(Request $request, Project $project): void
+    {
+        if ($this->role($request) === 'DEVELOPER') {
+            abort_unless(
+                $project->members()->where('users.id', $request->user()->id)->exists(),
+                403,
+                'You can only access projects assigned to you.'
+            );
+        }
+    }
+
+    private function role(Request $request): ?string
+    {
+        $role = $request->user()?->role;
+        return $role instanceof \BackedEnum ? $role->value : $role;
     }
 }

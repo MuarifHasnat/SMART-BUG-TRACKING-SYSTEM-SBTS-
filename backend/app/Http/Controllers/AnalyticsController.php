@@ -20,6 +20,7 @@ class AnalyticsController extends Controller
      */
     public function dashboard(Request $request): JsonResponse
     {
+        $this->denyDeveloperWorkspaceAccess($request);
         $projectId = $request->query('project_id', 1);
 
         $allIssues = Issue::query()
@@ -149,6 +150,7 @@ class AnalyticsController extends Controller
      */
     public function burndown(Request $request): JsonResponse
     {
+        $this->denyDeveloperWorkspaceAccess($request);
         $projectId = $request->query('project_id', 1);
         $issues = Issue::where('project_id', $projectId)->get();
 
@@ -204,6 +206,7 @@ class AnalyticsController extends Controller
      */
     public function exportPdf(Request $request, SprintReportService $reportService): Response
     {
+        $this->denyDeveloperWorkspaceAccess($request);
         $projectId = $request->query('project_id', 1);
         $project = Project::find($projectId) ?? Project::first();
 
@@ -213,5 +216,12 @@ class AnalyticsController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="sprint-summary-sbts.pdf"',
         ]);
+    }
+
+    private function denyDeveloperWorkspaceAccess(Request $request): void
+    {
+        $role = $request->user()?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+        abort_if($role === 'DEVELOPER', 403, 'Developers can access assigned project boards only.');
     }
 }

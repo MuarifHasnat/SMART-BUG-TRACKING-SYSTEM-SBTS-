@@ -12,8 +12,9 @@ class AdminController extends Controller
     /**
      * Get all users for workspace admin management
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $this->authorizeAdmin($request);
         $users = User::withCount('comments')
             ->orderBy('name')
             ->get()
@@ -35,6 +36,7 @@ class AdminController extends Controller
      */
     public function updateRole(Request $request, User $user): JsonResponse
     {
+        $this->authorizeAdmin($request);
         $validated = $request->validate([
             'role' => ['required', Rule::in(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'])],
         ]);
@@ -55,12 +57,20 @@ class AdminController extends Controller
     /**
      * Delete user
      */
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        $this->authorizeAdmin($request);
         abort_if($user->id === 1, 403, 'Primary administrator account cannot be removed.');
         
         $user->delete();
 
         return response()->json(['message' => 'User removed successfully.']);
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        $role = $request->user()?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+        abort_unless($role === 'ADMIN', 403, 'Only Admins can manage workspace users.');
     }
 }

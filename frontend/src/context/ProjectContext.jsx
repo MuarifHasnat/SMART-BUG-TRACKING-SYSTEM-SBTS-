@@ -15,6 +15,9 @@ export function ProjectProvider({ children }) {
   const fetchProjects = useCallback(async () => {
     const token = localStorage.getItem('auth_token') || localStorage.getItem('sbts_token') || localStorage.getItem('token');
     if (!token) {
+      setProjects([]);
+      setActiveProject(null);
+      setActiveProjectIdState(null);
       setLoading(false);
       return;
     }
@@ -31,6 +34,10 @@ export function ProjectProvider({ children }) {
         setActiveProjectIdState(found.id);
         setActiveProject(found);
         localStorage.setItem('active_project_id', found.id);
+      } else {
+        setActiveProjectIdState(null);
+        setActiveProject(null);
+        localStorage.removeItem('active_project_id');
       }
     } catch (err) {
       console.error('Failed to load projects:', err);

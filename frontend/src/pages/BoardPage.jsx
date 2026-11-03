@@ -22,16 +22,16 @@ import {
 
 export default function BoardPage() {
   const { user } = useAuth();
-  const { activeProjectId, activeProject, setActiveProjectId } = useProject();
+  const { activeProjectId, activeProject, projects, setActiveProjectId } = useProject();
   const [searchParams] = useSearchParams();
 
   // Sync project_id from URL query if present
   useEffect(() => {
     const qPid = searchParams.get('project_id');
-    if (qPid && Number(qPid) !== activeProjectId) {
+    if (qPid && projects.some((project) => project.id === Number(qPid)) && Number(qPid) !== activeProjectId) {
       setActiveProjectId(Number(qPid));
     }
-  }, [searchParams, activeProjectId, setActiveProjectId]);
+  }, [searchParams, projects, activeProjectId, setActiveProjectId]);
 
   const { columns, loading, refreshing, moveIssue, createIssue, updateIssue, deleteIssue, refresh } =
     useKanban(activeProjectId);
@@ -154,6 +154,17 @@ export default function BoardPage() {
         </div>
         <p className="text-sm font-semibold text-slate-700">Loading Kanban Board for {activeProject?.name || 'Project'}...</p>
         <span className="text-xs text-slate-400 mt-1">Connecting WebSocket sync & sprint lanes</span>
+      </div>
+    );
+  }
+
+  if (!activeProjectId) {
+    return (
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">No project assigned yet</h2>
+          <p className="mt-2 text-sm text-slate-600">Your Kanban board will appear here after a manager assigns you to a project.</p>
+        </div>
       </div>
     );
   }
