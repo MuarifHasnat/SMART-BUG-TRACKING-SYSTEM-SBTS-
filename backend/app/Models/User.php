@@ -18,14 +18,20 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'last_login_at',
+        'last_seen_at',
+    ];
+
+    protected $casts = [
+        'role' => \App\Enums\UserRole::class,
+        'last_login_at' => 'datetime',
+        'last_seen_at' => 'datetime',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
     ];
-
-    protected $casts = ['role' => \App\Enums\UserRole::class];
 
     public function comments(): HasMany
     {

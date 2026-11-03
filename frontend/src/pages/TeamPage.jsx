@@ -19,6 +19,7 @@ import {
 } from '../components/common/Icons';
 import { api } from '../services/api';
 import { appCache } from '../services/cache';
+import DeveloperActivityPanel from '../components/team/DeveloperActivityPanel';
 
 const getAvatarGradient = (name = '') => {
   const gradients = [
@@ -244,6 +245,8 @@ export default function TeamPage() {
           </div>
         }
       />
+
+      {(role === 'PROJECT_MANAGER' || isAdmin) && <DeveloperActivityPanel />}
 
       {/* Notification Toast */}
       {notification && (

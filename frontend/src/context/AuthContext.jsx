@@ -67,6 +67,27 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user || !getToken()) return undefined;
+
+    const sendHeartbeat = () => {
+      if (document.visibilityState === 'visible') {
+        fetch(apiUrl('/api/auth/heartbeat'), {
+          method: 'POST',
+          headers: { Accept: 'application/json', Authorization: `Bearer ${getToken()}` },
+        }).catch(() => {});
+      }
+    };
+
+    sendHeartbeat();
+    const interval = window.setInterval(sendHeartbeat, 60_000);
+    document.addEventListener('visibilitychange', sendHeartbeat);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', sendHeartbeat);
+    };
+  }, [user]);
+
   const login = useCallback(async (credentials) => {
     const result = await authApi.login(credentials);
     setToken(result.token);

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\DeveloperActivityController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,7 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/heartbeat', [AuthController::class, 'heartbeat']);
     });
 });
 
@@ -25,6 +27,8 @@ Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::delete('/{project}/members/{user}', [ProjectController::class, 'removeMember']);
     Route::delete('/{project}', [ProjectController::class, 'destroy']);
 });
+
+Route::middleware('auth:sanctum')->get('/team/developers', [DeveloperActivityController::class, 'index']);
 
 Route::middleware('auth:sanctum')->prefix('issues/{issue}/comments')->group(function () {
     Route::get('/', [CommentController::class, 'index']);

@@ -17,8 +17,9 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      let signedInUser = null;
       if (auth && auth.login) {
-        await auth.login({ email: loginEmail, password: loginPassword });
+        signedInUser = await auth.login({ email: loginEmail, password: loginPassword });
       } else {
         const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
@@ -29,8 +30,9 @@ export default function LoginPage() {
         if (!res.ok) throw new Error(data.message || 'Login failed');
         localStorage.setItem('sbts_token', data.token);
         localStorage.setItem('auth_token', data.token);
+        signedInUser = data.user;
       }
-      navigate('/board');
+      navigate(signedInUser?.role === 'PROJECT_MANAGER' ? '/team' : '/board');
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {

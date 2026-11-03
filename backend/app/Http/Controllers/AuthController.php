@@ -28,6 +28,8 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'] ?? UserRole::PROJECT_MANAGER->value,
+            'last_login_at' => now(),
+            'last_seen_at' => now(),
         ]);
 
         // অটোমেটিক লগইনের জন্য Sanctum টোকেন তৈরি
@@ -49,6 +51,11 @@ class AuthController extends Controller
             return response()->json(['message' => 'The provided credentials are incorrect.'], 422);
         }
 
+        $user->forceFill([
+            'last_login_at' => now(),
+            'last_seen_at' => now(),
+        ])->save();
+
         $token = $user->createToken('sbts-web')->plainTextToken;
 
         return response()->json([
@@ -68,6 +75,13 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => $this->userPayload($request->user())]);
+    }
+
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $request->user()->forceFill(['last_seen_at' => now()])->save();
+
+        return response()->json(['last_seen_at' => $request->user()->last_seen_at?->toIso8601String()]);
     }
 
     private function userPayload(User $user): array
