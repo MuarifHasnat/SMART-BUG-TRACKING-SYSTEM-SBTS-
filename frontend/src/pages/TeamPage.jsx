@@ -67,6 +67,7 @@ export default function TeamPage() {
 
   const role = user?.role?.toString() || 'DEVELOPER';
   const isAdmin = role === 'ADMIN';
+  const canManageTeam = isAdmin || role === 'PROJECT_MANAGER';
 
   // Load project members and available workspace users
   const loadProjectTeam = useCallback(async (isBackground = false) => {
@@ -227,14 +228,14 @@ export default function TeamPage() {
         subtitle={`Assign developers, QA testers, and engineers to project sprint lanes (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
-            <button
+            {canManageTeam && <button
               type="button"
               onClick={() => setIsModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
             >
               <IconPlus className="w-3.5 h-3.5" />
               <span>Onboard New Developer</span>
-            </button>
+            </button>}
             <Link
               to="/board"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
@@ -245,6 +246,12 @@ export default function TeamPage() {
           </div>
         }
       />
+
+      {canManageTeam && (
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-900">
+          <strong>Project-specific team:</strong> Choose a project from the Active Project selector, then add or remove members below. Changes apply only to <strong>{activeProject?.name || 'the selected project'}</strong>.
+        </div>
+      )}
 
       {(role === 'PROJECT_MANAGER' || isAdmin) && <DeveloperActivityPanel />}
 
@@ -393,7 +400,7 @@ export default function TeamPage() {
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right">
-                        <button
+                        {canManageTeam && <button
                           type="button"
                           disabled={removingId === member.id}
                           onClick={() => handleRemoveMember(member)}
@@ -406,7 +413,7 @@ export default function TeamPage() {
                             <IconTrash className="w-3.5 h-3.5" />
                           )}
                           <span>Remove</span>
-                        </button>
+                        </button>}
                       </td>
                     </tr>
                   );
@@ -526,7 +533,7 @@ export default function TeamPage() {
                         <IconCheck className="w-3.5 h-3.5" />
                         <span>Assigned</span>
                       </span>
-                    ) : (
+                    ) : canManageTeam ? (
                       <button
                         type="button"
                         disabled={isAssigning}
@@ -546,7 +553,7 @@ export default function TeamPage() {
                           </>
                         )}
                       </button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               );
@@ -581,7 +588,7 @@ export default function TeamPage() {
       )}
 
       {/* SECTION 4: Onboard New Developer Modal */}
-      {isModalOpen && (
+      {isModalOpen && canManageTeam && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-fade-in"
           onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}

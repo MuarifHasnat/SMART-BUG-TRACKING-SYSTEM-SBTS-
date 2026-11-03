@@ -87,6 +87,8 @@ class ProjectController extends Controller
     // ধাপ ৩: প্রজেক্টে ডেভেলপার তৈরি ও অ্যাসাইন করা (১ ক্লিকেই অ্যাসাইন)
     public function assignMembers(Request $request, Project $project): JsonResponse
     {
+        $this->authorizeTeamManagement($request);
+
         $validated = $request->validate([
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'existing_user_ids' => ['nullable', 'array'],
@@ -181,6 +183,8 @@ class ProjectController extends Controller
     // প্রজেক্ট থেকে ডেভেলপার বাদ দেওয়া
     public function removeMember(Request $request, Project $project, User $user): JsonResponse
     {
+        $this->authorizeTeamManagement($request);
+
         $project->members()->detach($user->id);
 
         return response()->json([
@@ -201,5 +205,17 @@ class ProjectController extends Controller
         $project->delete();
 
         return response()->json(['message' => 'Project deleted successfully.']);
+    }
+
+    private function authorizeTeamManagement(Request $request): void
+    {
+        $role = $request->user()?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+
+        abort_unless(
+            in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true),
+            403,
+            'Only Admins and Project Managers can manage project members.'
+        );
     }
 }
