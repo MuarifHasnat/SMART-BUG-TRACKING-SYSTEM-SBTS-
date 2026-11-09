@@ -45,6 +45,73 @@ export async function exportSprintPdf(projectId = 1) {
 }
 
 /**
+ * Download defect / issue catalog as CSV stream.
+ */
+export async function exportIssuesCsv(projectId = 1) {
+  const token = getToken();
+  const headers = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(apiUrl(`/api/analytics/export/issues-csv?project_id=${projectId}`), {
+    method: 'GET',
+    headers,
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to export defect CSV data');
+  }
+
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.download = `sbts-defects-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  window.URL.revokeObjectURL(downloadUrl);
+  document.body.removeChild(link);
+}
+
+/**
+ * Download team workload distribution as CSV stream.
+ */
+export async function exportWorkloadCsv(projectId = 1) {
+  const token = getToken();
+  const headers = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(apiUrl(`/api/analytics/export/workload-csv?project_id=${projectId}`), {
+    method: 'GET',
+    headers,
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to export team workload CSV data');
+  }
+
+  const blob = await response.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = downloadUrl;
+  link.download = `sbts-workload-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  window.URL.revokeObjectURL(downloadUrl);
+  document.body.removeChild(link);
+}
+
+/**
+ * Fetch real-time DevOps system diagnostics & Supabase cloud metrics.
+ */
+export async function fetchSystemHealth() {
+  return api('/analytics/system-health');
+}
+
+/**
  * Fetch all workspace users for admin management.
  */
 export async function fetchAdminUsers() {
