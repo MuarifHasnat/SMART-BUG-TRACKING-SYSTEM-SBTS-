@@ -9,7 +9,6 @@ use App\Http\Requests\UpdateIssueStatusRequest;
 use App\Http\Resources\IssueResource;
 use App\Models\ActivityLog;
 use App\Models\Issue;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -137,21 +136,6 @@ class IssueController extends Controller
         abort_if($validated === [], 422, 'Provide at least one issue field to update.');
 
         $user = $request->user();
-
-        if (array_key_exists('assignee_id', $validated)) {
-            $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
-            abort_unless(in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true), 403, 'Only Managers and Admins can reassign issues.');
-
-            if ($validated['assignee_id'] !== null) {
-                $isProjectDeveloper = User::query()
-                    ->whereKey($validated['assignee_id'])
-                    ->where('role', 'DEVELOPER')
-                    ->whereHas('projects', fn ($projects) => $projects->where('projects.id', $issue->project_id))
-                    ->exists();
-
-                abort_unless($isProjectDeveloper, 422, 'Choose a developer assigned to this project.');
-            }
-        }
 
         if (isset($validated['status']) && $validated['status'] !== $issue->status->value) {
             $this->authorizeStatusTransition($request, $issue, $validated['status']);

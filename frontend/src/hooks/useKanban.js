@@ -304,9 +304,8 @@ export const useKanban = (projectId = 1) => {
       if (!next[status]) next[status] = [];
       const position = Math.min(updatedIssue.order_index ?? next[status].length, next[status].length);
       next[status].splice(position, 0, { ...updatedIssue, status });
-      const sortedNext = groupIssues(flattenColumns(next));
-      appCache.set(`issues_${projectId}`, flattenColumns(sortedNext));
-      return sortedNext;
+      appCache.set(`issues_${projectId}`, flattenColumns(next));
+      return next;
     });
   };
 
