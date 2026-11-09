@@ -2,12 +2,12 @@ name: Backend CI
 
 on:
   push:
-    branches: [ develop, main ]
+    branches: [ develop, main, 'feature/**' ]
   pull_request:
     branches: [ develop, main ]
 
 jobs:
-  laravel-tests:
+  laravel-ci:
     runs-on: ubuntu-latest
 
     steps:
@@ -17,15 +17,15 @@ jobs:
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.2'
-        extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_pgsql, pgsql
+        php-version: '8.4'
+        extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_pgsql, pgsql, sqlite3, pdo_sqlite
         coverage: none
 
-    - name: Verify Backend Directory
+    - name: Validate Composer Configuration
       run: |
-        if [ -f "backend/composer.json" ]; then
-          cd backend
-          composer validate --no-check-all
-        else
-          echo "Composer not initialized yet. Skipping backend validate."
-        fi
+        cd backend
+        composer validate --strict
+
+    - name: PHP Syntax Linting Across Controllers & Services
+      run: |
+        find backend/app -name "*.php" -exec php -l {} \;
