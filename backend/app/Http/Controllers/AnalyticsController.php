@@ -6,17 +6,20 @@ use App\Models\ActivityLog;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\CsvExportService;
 use App\Services\SprintReportService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnalyticsController extends Controller
 {
     /**
      * Executive Dashboard Data Aggregation
-     * Returns KPI metrics, workload distribution, recent issues, and activity stream.
+     * Returns KPI metrics, MTTR, severity breakdown, workload distribution, recent issues, and activity stream.
      */
     public function dashboard(Request $request): JsonResponse
     {
@@ -37,6 +40,46 @@ class AnalyticsController extends Controller
         $resolved = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'RESOLVED')->count();
         $closed = $allIssues->filter(fn($i) => ($i->status?->value ?? $i->status) === 'CLOSED')->count();
         $critical = $allIssues->filter(fn($i) => ($i->priority?->value ?? $i->priority) === 'CRITICAL')->count();
+        $high = $allIssues->filter(fn($i) => ($i->priority?->value ?? $i->priority) === 'HIGH')->count();
+        $medium = $allIssues->filter(fn($i) => ($i->priority?->value ?? $i->priority) === 'MEDIUM')->count();
+        $low = $allIssues->filter(fn($i) => ($i->priority?->value ?? $i->priority) === 'LOW')->count();
+
+        // 1b. MTTR (Mean Time to Resolve) in hours
+        $resolvedIssues = $allIssues->filter(fn($i) => in_array($i->status?->value ?? $i->status, ['RESOLVED', 'CLOSED']));
+        $totalResolutionHours = 0;
+        $resolvedCountWithTimestamps = 0;
+
+        foreach ($resolvedIssues as $issue) {
+            if ($issue->created_at && $issue->updated_at) {
+                $hours = max(0.5, $issue->created_at->diffInHours($issue->updated_at));
+                $totalResolutionHours += $hours;
+                $resolvedCountWithTimestamps++;
+            }
+        }
+
+        $mttrHours = $resolvedCountWithTimestamps > 0
+            ? round($totalResolutionHours / $resolvedCountWithTimestamps, 1)
+            : 0.0;
+
+        // 1c. Severity Distribution Breakdown with percentages
+        $severityBreakdown = [
+            'critical' => [
+                'count' => $critical,
+                'percentage' => $total > 0 ? round(($critical / $total) * 100) : 0,
+            ],
+            'high' => [
+                'count' => $high,
+                'percentage' => $total > 0 ? round(($high / $total) * 100) : 0,
+            ],
+            'medium' => [
+                'count' => $medium,
+                'percentage' => $total > 0 ? round(($medium / $total) * 100) : 0,
+            ],
+            'low' => [
+                'count' => $low,
+                'percentage' => $total > 0 ? round(($low / $total) * 100) : 0,
+            ],
+        ];
 
         // 2. Team Workload Calculation (using in-memory groupBy, eliminates N+1 database queries)
         $users = User::all(['id', 'name', 'email', 'role']);
@@ -137,7 +180,9 @@ class AnalyticsController extends Controller
                 'resolved' => $resolved,
                 'closed' => $closed,
                 'critical' => $critical,
+                'mttr_hours' => $mttrHours,
             ],
+            'severity_breakdown' => $severityBreakdown,
             'workload' => $workload,
             'recent_issues' => $recentIssues,
             'activity_stream' => $activityLogs,
@@ -215,6 +260,83 @@ class AnalyticsController extends Controller
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="sprint-summary-sbts.pdf"',
+        ]);
+    }
+
+    /**
+     * Stream issues as CSV binary export.
+     */
+    public function exportIssuesCsv(Request $request, CsvExportService $csvService): StreamedResponse
+    {
+        $this->denyDeveloperWorkspaceAccess($request);
+        $projectId = $request->query('project_id') ? (int)$request->query('project_id') : null;
+
+        return $csvService->streamIssuesCsv($projectId);
+    }
+
+    /**
+     * Stream team workload analytics as CSV export.
+     */
+    public function exportWorkloadCsv(Request $request, CsvExportService $csvService): StreamedResponse
+    {
+        $this->denyDeveloperWorkspaceAccess($request);
+        $projectId = $request->query('project_id') ? (int)$request->query('project_id') : null;
+
+        return $csvService->streamWorkloadCsv($projectId);
+    }
+
+    /**
+     * DevOps System Health & Cloud Diagnostics
+     * Evaluates PostgreSQL database roundtrip latency, storage metrics, and PHP runtime environment.
+     */
+    public function systemHealth(Request $request): JsonResponse
+    {
+        $this->denyDeveloperWorkspaceAccess($request);
+
+        $startTime = microtime(true);
+        $dbConnected = false;
+        $dbDriver = config('database.default', 'unknown');
+        $dbHost = config("database.connections.{$dbDriver}.host", 'localhost');
+        $dbName = config("database.connections.{$dbDriver}.database", 'postgres');
+        $latencyMs = 0;
+
+        try {
+            DB::select('SELECT 1');
+            $latencyMs = round((microtime(true) - $startTime) * 1000, 2);
+            $dbConnected = true;
+        } catch (\Throwable $e) {
+            $dbConnected = false;
+        }
+
+        $totalIssues = Issue::count();
+        $totalUsers = User::count();
+        $totalProjects = Project::count();
+
+        $memoryUsageMb = round(memory_get_usage(true) / 1024 / 1024, 2);
+        $peakMemoryMb = round(memory_get_peak_usage(true) / 1024 / 1024, 2);
+
+        return response()->json([
+            'status' => $dbConnected ? 'healthy' : 'degraded',
+            'timestamp' => now()->toIso8601String(),
+            'database' => [
+                'connected' => $dbConnected,
+                'driver' => $dbDriver,
+                'host' => $dbHost,
+                'database' => $dbName,
+                'latency_ms' => $latencyMs,
+            ],
+            'runtime' => [
+                'php_version' => PHP_VERSION,
+                'laravel_version' => app()->version(),
+                'memory_usage_mb' => $memoryUsageMb,
+                'peak_memory_mb' => $peakMemoryMb,
+                'server_timezone' => config('app.timezone', 'UTC'),
+            ],
+            'counts' => [
+                'issues' => $totalIssues,
+                'users' => $totalUsers,
+                'projects' => $totalProjects,
+            ],
         ]);
     }
 
