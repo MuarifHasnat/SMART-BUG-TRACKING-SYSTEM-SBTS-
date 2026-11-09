@@ -5,6 +5,9 @@ import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import MetricCards from '../components/dashboard/MetricCards';
 import WorkloadGrid from '../components/dashboard/WorkloadGrid';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
+import ExportCsvButton from '../components/analytics/ExportCsvButton';
+import SeverityBreakdownChart from '../components/analytics/SeverityBreakdownChart';
+import SystemDiagnosticsModal from '../components/devops/SystemDiagnosticsModal';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import { fetchDashboard } from '../services/analyticsService';
 import { appCache } from '../services/cache';
@@ -41,6 +44,7 @@ export default function DashboardPage() {
   const [data, setData] = useState(() => cachedData || null);
   const [loading, setLoading] = useState(!cachedData);
   const [selectedIssue, setSelectedIssue] = useState(null);
+  const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
 
   const loadData = useCallback(async (isBackground = false) => {
     if (!activeProjectId) return;
@@ -95,7 +99,17 @@ export default function DashboardPage() {
         title={`${activeProject?.name || 'Executive'} · Dashboard`}
         subtitle={`Sprint metrics, workload distribution & real-time activity stream for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowDiagnosticsModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-indigo-200/80 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 transition cursor-pointer shadow-2xs"
+              title="Inspect live Supabase PostgreSQL and server diagnostics"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>DevOps Diagnostics</span>
+            </button>
+            <ExportCsvButton projectId={activeProjectId} />
             <ExportPdfButton projectId={activeProjectId} />
             <Link
               to="/board"
@@ -110,6 +124,9 @@ export default function DashboardPage() {
 
       {/* 1. Top Metric Cards */}
       <MetricCards metrics={metrics} />
+
+      {/* 1b. Defect Severity & Quality Distribution */}
+      <SeverityBreakdownChart breakdown={data?.severity_breakdown} total={metrics?.total} />
 
       {/* 2. Mid Section: Recent Issues & Live Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -138,37 +155,43 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 recentIssues.map((issue) => {
-                  const priorityClass = PRIORITY_BADGE[issue.priority] || PRIORITY_BADGE.MEDIUM;
-                  const statusClass = STATUS_PILL[issue.status] || STATUS_PILL.OPEN;
+                  const statusClass = STATUS_PILL[issue.status] || 'bg-slate-100 text-slate-700';
+                  const priorityClass = PRIORITY_BADGE[issue.priority] || 'bg-slate-100 text-slate-700';
 
                   return (
                     <div
                       key={issue.id}
                       onClick={() => setSelectedIssue(issue)}
-                      className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-100/90 hover:border-indigo-200 hover:bg-indigo-50/20 transition-all duration-150 cursor-pointer shadow-subtle"
+                      className="group flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-indigo-100 hover:bg-indigo-50/30 transition cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[11px] font-mono font-bold text-slate-500 group-hover:text-indigo-600 transition-colors shrink-0">
-                          {issue.key || `ISSUE-${issue.id}`}
-                        </span>
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${priorityClass}`}>
-                          {issue.priority}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800 truncate group-hover:text-slate-900">
+                      <div className="min-w-0 pr-3">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-mono font-bold text-slate-400 group-hover:text-indigo-600">
+                            {issue.key}
+                          </span>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${priorityClass}`}>
+                            {issue.priority}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-indigo-900">
                           {issue.title}
-                        </span>
+                        </p>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${statusClass}`}>
-                          {issue.status.replace('_', ' ')}
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusClass}`}>
+                          {issue.status?.replace('_', ' ')}
                         </span>
-                        {issue.assignee && (
+                        {issue.assignee ? (
                           <div
+                            className="w-6 h-6 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center text-[10px] font-bold"
                             title={issue.assignee.name}
-                            className="w-6 h-6 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-700"
                           >
-                            {issue.assignee.initials || issue.assignee.name?.charAt(0) || 'U'}
+                            {issue.assignee.initials || 'U'}
+                          </div>
+                        ) : (
+                          <div className="w-6 h-6 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-400">
+                            —
                           </div>
                         )}
                       </div>
@@ -184,16 +207,16 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card p-5">
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Live Activity Trail</h3>
-              <p className="text-[11px] text-slate-400">WebSocket synced team audit trail</p>
+              <h3 className="text-sm font-bold text-slate-900">Live Activity Stream</h3>
+              <p className="text-[11px] text-slate-400">Real-time team audit log</p>
             </div>
-            <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live Feed
-            </span>
+              <span>Live sync</span>
+            </div>
           </div>
 
-          <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
+          <div className="space-y-3">
             {activityStream.length === 0 ? (
               <div className="text-center py-10 text-xs text-slate-400">
                 <IconClock className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-1" />
@@ -250,6 +273,12 @@ export default function DashboardPage() {
           onUpdated={() => loadData()}
         />
       )}
+
+      {/* DevOps System Diagnostics Modal */}
+      <SystemDiagnosticsModal
+        isOpen={showDiagnosticsModal}
+        onClose={() => setShowDiagnosticsModal(false)}
+      />
     </div>
   );
 }
