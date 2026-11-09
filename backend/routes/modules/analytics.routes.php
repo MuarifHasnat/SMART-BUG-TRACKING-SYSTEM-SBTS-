@@ -9,12 +9,17 @@ Route::prefix('analytics')->group(function () {
         Route::get('/dashboard', [AnalyticsController::class, 'dashboard']);
         Route::get('/burndown', [AnalyticsController::class, 'burndown']);
         Route::get('/export-pdf', [AnalyticsController::class, 'exportPdf']);
+        Route::get('/export/issues-csv', [AnalyticsController::class, 'exportIssuesCsv']);
+        Route::get('/export/workload-csv', [AnalyticsController::class, 'exportWorkloadCsv']);
+        Route::get('/system-health', [AnalyticsController::class, 'systemHealth']);
     });
 });
 
 Route::prefix('reports')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sprint/pdf', [AnalyticsController::class, 'exportPdf']);
+        Route::get('/issues/csv', [AnalyticsController::class, 'exportIssuesCsv']);
+        Route::get('/workload/csv', [AnalyticsController::class, 'exportWorkloadCsv']);
     });
 });
 

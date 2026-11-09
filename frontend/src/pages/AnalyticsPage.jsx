@@ -5,6 +5,7 @@ import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import BurndownChart from '../components/analytics/BurndownChart';
 import StatusBreakdownBars from '../components/analytics/StatusBreakdownBars';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
+import ExportCsvButton from '../components/analytics/ExportCsvButton';
 import { fetchBurndown, fetchDashboard } from '../services/analyticsService';
 import { appCache } from '../services/cache';
 import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
@@ -76,6 +77,7 @@ export default function AnalyticsPage() {
         subtitle={`Agile sprint burndown velocity and completion metrics for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
+            <ExportCsvButton projectId={activeProjectId} />
             <ExportPdfButton projectId={activeProjectId} />
             <Link
               to="/board"
@@ -122,57 +124,77 @@ export default function AnalyticsPage() {
           <div className="text-2xl font-black text-rose-700 tracking-tight font-mono">
             {remainingPoints} <span className="text-xs font-bold text-rose-500">SP</span>
           </div>
-          <span className="text-[11px] text-rose-600 font-semibold mt-1 block">Pending in sprint lanes</span>
+          <span className="text-[11px] text-rose-600 font-semibold mt-1 block">
+            {totalPoints > 0 ? Math.round((remainingPoints / totalPoints) * 100) : 0}% left
+          </span>
         </div>
 
         {/* Velocity */}
         <div className="bg-white p-5 rounded-2xl border border-indigo-200/80 shadow-card hover:shadow-card-hover transition">
           <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block mb-1">
-            Velocity Rate
+            Velocity
           </span>
           <div className="text-2xl font-black text-indigo-700 tracking-tight font-mono">
-            {velocity} <span className="text-xs font-bold text-indigo-500">SP/day</span>
+            {velocity} <span className="text-xs font-bold text-indigo-400">SP/day</span>
           </div>
-          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">Story points burn pace</span>
+          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">
+            Rolling delivery speed
+          </span>
         </div>
 
-        {/* Sprint Health */}
-        <div className="bg-white p-5 rounded-2xl border border-purple-200/80 shadow-card hover:shadow-card-hover transition col-span-2 md:col-span-1">
-          <span className="text-[10px] font-bold text-purple-600 uppercase tracking-wider block mb-1">
-            Sprint Health
+        {/* Active Blockers */}
+        <div className="bg-white p-5 rounded-2xl border border-amber-200/80 shadow-card hover:shadow-card-hover transition col-span-2 md:col-span-1">
+          <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block mb-1">
+            Critical Bugs
           </span>
-          <div className="text-xl font-black text-purple-700 tracking-tight mt-1 flex items-center gap-1.5">
-            <span className={`w-2 h-2 rounded-full ${completionRate > 50 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            <span>{completionRate > 50 ? 'On Track' : 'In Flight'}</span>
+          <div className="text-2xl font-black text-amber-700 tracking-tight font-mono">
+            {dashboard?.metrics?.critical || 0}
           </div>
-          <span className="text-[11px] text-purple-600 font-semibold mt-1 block">Target progress alignment</span>
+          <span className="text-[11px] text-amber-600 font-semibold mt-1 block">
+            P0 triage priorities
+          </span>
         </div>
       </div>
 
-      {/* Main Charts Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <BurndownChart burndownData={burndown || {}} />
+      {/* Burndown Chart Card */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 tracking-tight">
+              Sprint Burndown Trajectory
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Ideal linear burn rate vs actual remaining story points (10-day agile cycle)
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <div className="flex items-center gap-1.5">
+              <span className="w-3 h-0.5 bg-slate-300 rounded-full inline-block" />
+              <span className="text-slate-500">Ideal Guideline</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-3 h-1 bg-indigo-600 rounded-full inline-block" />
+              <span className="text-indigo-600 font-bold">Actual Burn</span>
+            </div>
+          </div>
         </div>
-        <div>
-          <StatusBreakdownBars metrics={dashboard?.metrics || {}} />
+
+        <div className="h-72 w-full pt-4">
+          <BurndownChart data={burndown?.days || []} />
         </div>
       </div>
 
-      {/* Export & Compliance Center Banner */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-violet-900 text-white p-6 sm:p-8 rounded-3xl shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div className="max-w-xl">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10 mb-2 inline-block">
-            DomPDF Architecture
-          </span>
-          <h3 className="text-lg font-bold text-white tracking-tight">
-            Executive Sprint Summary PDF Document
+      {/* Status Breakdown Section */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card">
+        <div className="mb-4">
+          <h3 className="text-base font-bold text-slate-900 tracking-tight">
+            Defect Status Distribution
           </h3>
-          <p className="text-xs text-indigo-200/90 mt-1 leading-relaxed">
-            Generate and export an executive-ready PDF report containing sprint capacity, velocity metrics, bug backlogs, and workload breakdowns.
+          <p className="text-xs text-slate-400 mt-0.5">
+            Active defect allocation across SDLC review states
           </p>
         </div>
-        <ExportPdfButton projectId={activeProjectId} className="bg-white text-indigo-900 border-none hover:bg-indigo-50 px-5 py-2.5 text-xs font-bold shadow-lg shrink-0" />
+        <StatusBreakdownBars metrics={dashboard?.metrics || {}} />
       </div>
     </div>
   );

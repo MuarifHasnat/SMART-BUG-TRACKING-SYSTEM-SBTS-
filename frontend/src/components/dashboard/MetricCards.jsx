@@ -76,36 +76,47 @@ export default function MetricCards({ metrics = {} }) {
       badgeClass: 'bg-rose-50 text-rose-700 border-rose-100',
       iconClass: 'bg-rose-50 text-rose-600',
     },
+    {
+      label: 'Avg MTTR',
+      value: metrics.mttr_hours !== undefined ? `${metrics.mttr_hours}h` : '0h',
+      subtext: 'Mean resolution time',
+      badge: 'Agile Speed',
+      accentColor: 'teal',
+      icon: IconClock,
+      cardBg: 'bg-white',
+      badgeClass: 'bg-teal-50 text-teal-700 border-teal-100',
+      iconClass: 'bg-teal-50 text-teal-600',
+    },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
       {cards.map((c, idx) => {
         const Icon = c.icon;
         return (
           <div
             key={idx}
-            className="group relative bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
+            className="group relative bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
           >
             {/* Top row: Label & Icon */}
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            <div className="flex items-center justify-between gap-1.5 mb-2.5">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
                 {c.label}
               </span>
-              <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${c.iconClass}`}>
-                <Icon className="w-3.5 h-3.5" />
+              <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${c.iconClass}`}>
+                <Icon className="w-3 h-3" />
               </div>
             </div>
 
             {/* Metric Value */}
-            <div className="text-2xl font-black text-slate-900 tracking-tight leading-none mb-1.5">
+            <div className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1.5">
               {c.value}
             </div>
 
             {/* Subtext and Badge */}
-            <div className="flex items-center justify-between text-[11px] pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between text-[10px] pt-2 border-t border-slate-100">
               <span className="text-slate-400 truncate">{c.subtext}</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${c.badgeClass}`}>
+              <span className={`px-1 py-0.5 rounded text-[9px] font-bold border ${c.badgeClass}`}>
                 {c.badge}
               </span>
             </div>
