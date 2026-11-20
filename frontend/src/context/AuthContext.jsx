@@ -88,9 +88,9 @@ export function AuthProvider({ children }) {
     };
   }, [user]);
 
-  const login = useCallback(async (credentials) => {
+  const login = useCallback(async ({ remember = true, ...credentials }) => {
     const result = await authApi.login(credentials);
-    setToken(result.token);
+    setToken(result.token, remember);
     setUser(result.user);
     if (result.user) {
       window.localStorage.setItem('auth_user', JSON.stringify(result.user));

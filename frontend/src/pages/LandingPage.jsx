@@ -812,7 +812,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* QUICK ROLE DEMO ACCOUNTS (For Instant Testing) */}
+      {/* Role demos open sign-in with the selected account filled in. */}
       <section id="demo-accounts" className="scroll-mt-24 py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-white/20">
         <div className="text-center mb-12">
           <span className="text-xs font-bold text-sky-200 uppercase tracking-widest">ONE-CLICK TESTING</span>
@@ -820,38 +820,30 @@ export default function LandingPage() {
             Try Any Role with Seeded Demo Accounts
           </h2>
           <p className="text-xs text-blue-100 mt-2">
-            Click any account below on the Login page to immediately experience the role-tailored view:
+            Choose a role to open sign-in with its demo account filled in:
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
+          <Link to="/login?demo=manager" className="block p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
             <div className="text-sm font-bold text-white">👔 Project Manager</div>
-            <div className="text-xs font-mono text-blue-900 bg-white/90 px-2 py-1 rounded mt-2 font-bold inline-block">manager@sbts.local</div>
-            <div className="text-[11px] text-blue-100 mt-1">Password: password123</div>
             <p className="text-[11px] text-blue-100 mt-3">Full access to Sprint Planning, Workload, and Team Onboarding.</p>
-          </div>
+          </Link>
 
-          <div className="p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
+          <Link to="/login?demo=developer" className="block p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
             <div className="text-sm font-bold text-white">💻 Software Developer</div>
-            <div className="text-xs font-mono text-blue-900 bg-white/90 px-2 py-1 rounded mt-2 font-bold inline-block">developer@sbts.local</div>
-            <div className="text-[11px] text-blue-100 mt-1">Password: password123</div>
             <p className="text-[11px] text-blue-100 mt-3">Kanban execution, task claiming, comments &amp; status transitions.</p>
-          </div>
+          </Link>
 
-          <div className="p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
+          <Link to="/login?demo=tester" className="block p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
             <div className="text-sm font-bold text-white">🧪 QA Tester</div>
-            <div className="text-xs font-mono text-blue-900 bg-white/90 px-2 py-1 rounded mt-2 font-bold inline-block">tester@sbts.local</div>
-            <div className="text-[11px] text-blue-100 mt-1">Password: password123</div>
             <p className="text-[11px] text-blue-100 mt-3">Bug reporting, verification gates, duplicate alerts, and closure authority.</p>
-          </div>
+          </Link>
 
-          <div className="p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
+          <Link to="/login?demo=admin" className="block p-5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 hover:border-white/40 transition shadow-lg">
             <div className="text-sm font-bold text-white">🛡️ Workspace Admin</div>
-            <div className="text-xs font-mono text-blue-900 bg-white/90 px-2 py-1 rounded mt-2 font-bold inline-block">admin@sbts.local</div>
-            <div className="text-[11px] text-blue-100 mt-1">Password: password123</div>
             <p className="text-[11px] text-blue-100 mt-3">Universal administrator privileges across projects and settings.</p>
-          </div>
+          </Link>
         </div>
       </section>
 
