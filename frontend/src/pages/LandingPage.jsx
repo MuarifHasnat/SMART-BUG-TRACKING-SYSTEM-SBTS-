@@ -11,6 +11,7 @@ import {
   IconBug,
   IconUser,
   IconCheck,
+  IconGithub,
 } from '../components/common/Icons';
 
 export default function LandingPage() {
@@ -887,15 +888,15 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="py-12 border-t border-white/20 bg-black/25 backdrop-blur-md text-xs text-blue-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <footer className="py-12 border-t border-white/20 bg-black/30 backdrop-blur-md text-xs text-blue-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-lg ring-1 ring-white/30">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-lg ring-1 ring-white/30">
                 <IconBug className="w-5 h-5" />
               </div>
               <div>
-                <span className="font-bold text-white text-sm block">Smart Bug Tracking System (SBTS)</span>
+                <span className="font-bold text-white text-base block">Smart Bug Tracking System (SBTS)</span>
                 <span className="text-[11px] text-blue-200/80">Enterprise Defect Management &amp; Real-Time Agile Workflow</span>
               </div>
             </div>
@@ -916,31 +917,90 @@ export default function LandingPage() {
                 rel="noreferrer"
                 className="hover:text-sky-200 transition inline-flex items-center gap-1.5"
               >
+                <IconGithub className="w-3.5 h-3.5 text-white/90" />
                 <span>GitHub Repository</span>
                 <span className="text-[10px]">&nearr;</span>
               </a>
             </div>
           </div>
 
-          {/* Bottom Bar: Copyright & Developer Credits */}
-          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-blue-200/90 text-center sm:text-left">
+          {/* Core Engineering Team Contributors */}
+          <div className="pt-6 border-t border-white/15">
+            <div className="text-center mb-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                Developed With Precision By
+              </p>
+              <h3 className="text-sm font-extrabold text-white mt-1">Core Engineering Team</h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+              {/* Hasib */}
+              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-sky-400 to-blue-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
+                  H
+                </div>
+                <div className="text-sm font-bold text-white mt-2.5">Hasibul Islam Hasib</div>
+                <div className="text-[11px] text-blue-200/80">DevOps &amp; Full-Stack</div>
+                <a
+                  href="https://github.com/hasibulos"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                >
+                  <IconGithub className="w-3.5 h-3.5 text-sky-300" />
+                  <span>@hasibulos</span>
+                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
+                </a>
+              </div>
+
+              {/* Rakib */}
+              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-indigo-400 to-indigo-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
+                  R
+                </div>
+                <div className="text-sm font-bold text-white mt-2.5">Muarif Hasnat Rakib</div>
+                <div className="text-[11px] text-blue-200/80">Backend &amp; Architecture</div>
+                <a
+                  href="https://github.com/MuarifHasnat"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                >
+                  <IconGithub className="w-3.5 h-3.5 text-sky-300" />
+                  <span>@MuarifHasnat</span>
+                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
+                </a>
+              </div>
+
+              {/* Wasi */}
+              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-violet-400 to-purple-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
+                  W
+                </div>
+                <div className="text-sm font-bold text-white mt-2.5">Wasi Ahmad</div>
+                <div className="text-[11px] text-blue-200/80">Frontend &amp; UI/UX</div>
+                <a
+                  href="https://github.com/wasi3399"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                >
+                  <IconGithub className="w-3.5 h-3.5 text-sky-300" />
+                  <span>@wasi3399</span>
+                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Bar: Copyright & Department Notice */}
+          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-blue-200/90 text-center sm:text-left">
             <p className="text-[11.5px] text-blue-200/80">
               &copy; 2026 Smart Bug Tracking System (SBTS). All rights reserved.
             </p>
-            <div className="flex items-center gap-2 flex-wrap justify-center">
-              <span className="text-blue-100/90 text-[11.5px]">Developed with precision by</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
-                Hasib
-              </span>
-              <span className="text-blue-300/60">&bull;</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
-                Rakib
-              </span>
-              <span className="text-blue-300/60">&bull;</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
-                Wasi
-              </span>
-            </div>
+            <p className="text-[11px] text-blue-200/70">
+              Department of Computer Science &amp; Engineering &bull; Web Engineering Lab (CSE 3200)
+            </p>
           </div>
         </div>
       </footer>
