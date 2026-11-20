@@ -920,14 +920,14 @@ export default function LandingPage() {
               <div className="p-5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] backdrop-blur-md border border-white/20 hover:border-sky-300/60 transition-all duration-300 shadow-xl shadow-blue-950/40 text-center group">
                 <img
                   src="https://github.com/hasibulos.png"
-                  alt="Hasibul Islam Hasib"
+                  alt="Hasibul Hasib"
                   className="w-14 h-14 mx-auto rounded-full object-cover shadow-lg ring-2 ring-sky-300/60 group-hover:ring-sky-300 group-hover:scale-105 transition-all"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = 'https://ui-avatars.com/api/?name=Hasibul+Hasib&background=0284c7&color=fff';
                   }}
                 />
-                <div className="text-sm font-bold text-white mt-3">Hasibul Islam Hasib</div>
+                <div className="text-sm font-bold text-white mt-3">Hasibul Hasib</div>
                 <div className="text-[11.5px] text-sky-200/90 font-medium">DevOps &amp; Full-Stack</div>
                 <a
                   href="https://github.com/hasibulos"
