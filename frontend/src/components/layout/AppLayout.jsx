@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import NotificationDropdown from '../common/NotificationDropdown';
-import ProjectSwitcher from '../common/ProjectSwitcher';
 import {
   IconDashboard,
   IconKanban,
@@ -110,7 +109,6 @@ export default function AppLayout({ children }) {
         </div>
 
         {/* Project Context Box */}
-        {!sidebarCollapsed && <ProjectSwitcher variant="sidebar" />}
 
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
@@ -205,9 +203,6 @@ export default function AppLayout({ children }) {
             >
               <IconMenu className="w-5 h-5" />
             </button>
-
-            {/* Quick Project Switcher in Header */}
-            <ProjectSwitcher variant="header" />
 
             {/* Global Search Input */}
             <div className="relative w-full hidden md:block">
