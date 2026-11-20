@@ -34,10 +34,8 @@ export default function LandingPage() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
             <div className="relative">
-              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-blue-900/30 group-hover:scale-105 transition duration-300">
-                <div className="w-5 h-5 rounded-full border-2 border-blue-600 flex items-center justify-center">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                </div>
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-lg shadow-indigo-950/40 group-hover:scale-105 transition duration-300">
+                <IconBug className="w-5 h-5" />
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#1565C0]" />
             </div>
@@ -73,21 +71,13 @@ export default function LandingPage() {
                 <span>&rarr;</span>
               </Link>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white hover:bg-white/15 border border-white/30 bg-white/10 transition"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/board"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-white text-blue-700 shadow-xl shadow-blue-900/30 hover:bg-sky-50 hover:scale-[1.02] transition"
-                >
-                  <span>Launch Free App</span>
-                  <span>&rarr;</span>
-                </Link>
-              </>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-white text-blue-800 shadow-xl shadow-blue-900/30 hover:bg-sky-50 hover:scale-[1.02] transition"
+              >
+                <span>Sign In</span>
+                <span>&rarr;</span>
+              </Link>
             )}
           </div>
 
@@ -150,25 +140,16 @@ export default function LandingPage() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full py-2.5 rounded-xl bg-white text-blue-800 text-center font-bold text-xs shadow-md"
                 >
-                  Enter Workspace ({user?.name?.split(' ')[0] || 'User'})
+                  Enter Workspace ({user?.name?.split(' ')[0] || 'User'}) &rarr;
                 </Link>
               ) : (
-                <>
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-2.5 rounded-xl bg-white/15 border border-white/30 text-white text-center font-bold text-xs hover:bg-white/25"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/board"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-2.5 rounded-xl bg-white text-blue-700 text-center font-bold text-xs shadow-md hover:bg-sky-50"
-                  >
-                    Launch Free App &rarr;
-                  </Link>
-                </>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-2.5 rounded-xl bg-white text-blue-800 text-center font-bold text-xs shadow-md hover:bg-sky-50"
+                >
+                  Sign In &rarr;
+                </Link>
               )}
             </div>
           </div>
@@ -203,7 +184,7 @@ export default function LandingPage() {
             to="/board"
             className="px-8 py-3.5 rounded-xl text-sm font-bold text-blue-800 bg-white hover:bg-sky-50 shadow-2xl shadow-blue-950/40 hover:scale-105 transition duration-300 flex items-center gap-2"
           >
-            <span>Open Kanban Board</span>
+            <span>Kanban Board</span>
             <span>&rarr;</span>
           </Link>
           <a
@@ -231,6 +212,222 @@ export default function LandingPage() {
           <div className="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 shadow-lg">
             <div className="text-2xl sm:text-3xl font-black text-white">1-Click</div>
             <div className="text-xs text-blue-100 mt-1 font-semibold">DomPDF Sprint Reports</div>
+          </div>
+        </div>
+      </section>
+
+      {/* DEMO KANBAN BOARD PREVIEW SECTION */}
+      <section className="relative px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto -mt-6 mb-20">
+        <div className="text-center mb-6">
+          <span className="text-[11px] font-bold text-sky-200 uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full border border-white/20">
+            Real-Time Agile Defect Board
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-2">
+            Interactive Kanban Board Preview
+          </h2>
+          <p className="text-xs text-blue-100 mt-1">
+            Drag-and-drop workflow with instant WebSocket updates across all team members.
+          </p>
+        </div>
+
+        <div className="rounded-3xl bg-slate-900/95 border border-white/25 shadow-2xl backdrop-blur-2xl p-4 sm:p-6 text-left overflow-hidden relative">
+          {/* Ambient Glows */}
+          <div className="absolute top-0 right-1/4 w-72 h-32 bg-blue-500/20 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-1/4 w-72 h-32 bg-indigo-500/20 blur-3xl pointer-events-none" />
+
+          {/* Mock Window Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-rose-500/80" />
+                <div className="w-3 h-3 rounded-full bg-amber-500/80" />
+                <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
+              </div>
+              <div className="h-4 w-px bg-white/20 mx-1" />
+              <div className="flex items-center gap-2">
+                <IconKanban className="w-4 h-4 text-sky-400" />
+                <span className="text-xs font-bold text-white tracking-wide">
+                  Sprint 4: Enterprise Quality Sprint (Active)
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                Reverb WebSocket Live Sync
+              </span>
+              <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/10 text-slate-300 border border-white/10 hidden sm:inline-block">
+                8 Issues Tracked
+              </span>
+            </div>
+          </div>
+
+          {/* Kanban Columns Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Column 1: BACKLOG */}
+            <div className="bg-slate-800/60 rounded-2xl p-3 border border-white/10 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1 py-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-slate-400" />
+                  <span className="text-xs font-extrabold text-slate-200 uppercase tracking-wider">Backlog</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">2</span>
+              </div>
+
+              {/* Card 1 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-slate-700/80 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-104</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">MEDIUM</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Add CSP headers and SVG sanitization for file uploads
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[9px] font-medium">Security</span>
+                  <div className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] flex items-center justify-center">WR</div>
+                </div>
+              </div>
+
+              {/* Card 2 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-slate-700/80 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-108</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-600/30 text-slate-300 border border-slate-500/30">LOW</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Implement dark-mode toggle for code review diffs
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[9px] font-medium">UI/UX</span>
+                  <div className="w-5 h-5 rounded-full bg-purple-600 text-white font-bold text-[9px] flex items-center justify-center">MH</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: IN PROGRESS */}
+            <div className="bg-slate-800/60 rounded-2xl p-3 border border-sky-500/20 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1 py-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-sky-400" />
+                  <span className="text-xs font-extrabold text-sky-300 uppercase tracking-wider">In Progress</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-500/30">2</span>
+              </div>
+
+              {/* Card 3 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-sky-500/30 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-42</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30">CRITICAL</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Fix race condition in WebSocket Reverb board sync
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-800/40 text-[9px] font-medium">WebSocket</span>
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold text-[9px] flex items-center justify-center">HH</div>
+                </div>
+              </div>
+
+              {/* Card 4 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-slate-700/80 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-55</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">HIGH</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Streamline DomPDF sprint report pagination &amp; charts
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/40 text-[9px] font-medium">DevOps</span>
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold text-[9px] flex items-center justify-center">HH</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 3: IN REVIEW / QA */}
+            <div className="bg-slate-800/60 rounded-2xl p-3 border border-amber-500/20 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1 py-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="text-xs font-extrabold text-amber-300 uppercase tracking-wider">In Review</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/30">2</span>
+              </div>
+
+              {/* Card 5 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-slate-700/80 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-31</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">HIGH</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Verify duplicate issue alert when filing defects
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/40 text-[9px] font-medium">QA Gate</span>
+                  <div className="w-5 h-5 rounded-full bg-purple-600 text-white font-bold text-[9px] flex items-center justify-center">MH</div>
+                </div>
+              </div>
+
+              {/* Card 6 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-slate-700/80 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-sky-400">#SBTS-67</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">MEDIUM</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-100 group-hover:text-white transition leading-snug">
+                  Responsive mobile drawer navigation enhancements
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-300 text-[9px] font-medium">Frontend</span>
+                  <div className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] flex items-center justify-center">WR</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 4: RESOLVED */}
+            <div className="bg-slate-800/60 rounded-2xl p-3 border border-emerald-500/20 flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1 py-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="text-xs font-extrabold text-emerald-300 uppercase tracking-wider">Resolved</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/30">2</span>
+              </div>
+
+              {/* Card 7 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-emerald-500/30 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-emerald-400">#SBTS-12</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">VERIFIED ✓</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-200 line-through opacity-80 leading-snug">
+                  Supabase PostgreSQL connection pooling &amp; health probe
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40 text-[9px] font-medium">Database</span>
+                  <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold text-[9px] flex items-center justify-center">HH</div>
+                </div>
+              </div>
+
+              {/* Card 8 */}
+              <div className="bg-slate-800/90 hover:bg-slate-800 rounded-xl p-3 border border-emerald-500/30 shadow-md transition group cursor-default">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-mono font-bold text-emerald-400">#SBTS-07</span>
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">VERIFIED ✓</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-200 line-through opacity-80 leading-snug">
+                  Role-based authorization middleware &amp; token refresh
+                </p>
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-700/60 text-[10px] text-slate-400">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/40 text-[9px] font-medium">Security</span>
+                  <div className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] flex items-center justify-center">WR</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -626,16 +823,6 @@ export default function LandingPage() {
             <p className="text-[11px] text-blue-100 mt-3">Universal administrator privileges across projects and settings.</p>
           </div>
         </div>
-
-        <div className="mt-8 text-center">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-blue-800 hover:bg-sky-50 shadow-xl font-bold text-xs transition"
-          >
-            <span>Proceed to Login Page</span>
-            <span>&rarr;</span>
-          </Link>
-        </div>
       </section>
 
       {/* FINAL CALL TO ACTION (CTA) */}
@@ -649,18 +836,23 @@ export default function LandingPage() {
             Experience lightning-fast defect tracking with real-time synchronization. No credit card required. Free forever.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link
-              to="/board"
-              className="px-8 py-3.5 rounded-xl text-xs font-bold text-blue-900 bg-white hover:bg-sky-50 shadow-2xl transition"
-            >
-              Launch Live Board
-            </Link>
-            <Link
-              to="/login"
-              className="px-8 py-3.5 rounded-xl text-xs font-bold text-white bg-white/15 border border-white/30 hover:bg-white/25 transition"
-            >
-              Sign In to Account
-            </Link>
+            {authenticated ? (
+              <Link
+                to="/board"
+                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-xs font-bold text-blue-900 bg-white hover:bg-sky-50 shadow-2xl transition hover:scale-[1.02]"
+              >
+                <span>Enter Workspace ({user?.name?.split(' ')[0] || 'User'})</span>
+                <span>&rarr;</span>
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-xs font-bold text-blue-900 bg-white hover:bg-sky-50 shadow-2xl transition hover:scale-[1.02]"
+              >
+                <span>Sign In to Workspace</span>
+                <span>&rarr;</span>
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -668,19 +860,22 @@ export default function LandingPage() {
       {/* FOOTER */}
       <footer className="py-10 border-t border-white/20 bg-black/20 backdrop-blur-md text-center text-xs text-blue-100">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-white flex items-center justify-center text-blue-700 font-black text-[10px]">
-              S
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-md">
+              <IconBug className="w-4 h-4" />
             </div>
             <span className="font-bold text-white">Smart Bug Tracking System (SBTS)</span>
           </div>
-          <p>
-            Developed with Laravel 11, React 18, Tailwind CSS, &amp; Laravel Reverb WebSockets.
+          <p className="text-[11px] text-blue-200/80">
+            Engineered with Laravel 11, React 18, Tailwind CSS, &amp; Laravel Reverb WebSockets.
           </p>
-          <div className="flex items-center gap-4 text-white/90">
-            <Link to="/login" className="hover:text-white transition">Login</Link>
-            <Link to="/board" className="hover:text-white transition">Kanban</Link>
-            <Link to="/analytics" className="hover:text-white transition">Analytics</Link>
+          <div className="flex items-center gap-5 text-xs font-semibold text-white/90">
+            <a href="#how-it-works" className="hover:text-sky-200 transition">Documentation</a>
+            <a href="#jira-vs-sbts" className="hover:text-sky-200 transition">Architecture</a>
+            <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Roles</a>
+            <a href="https://github.com/MuarifHasnat/SMART-BUG-TRACKING-SYSTEM-SBTS-" target="_blank" rel="noreferrer" className="hover:text-sky-200 transition">
+              GitHub Repo
+            </a>
           </div>
         </div>
       </footer>
