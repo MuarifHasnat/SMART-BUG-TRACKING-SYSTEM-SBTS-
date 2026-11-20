@@ -15,14 +15,8 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const oauthError = params.get('error');
-    const messages = {
-      google_not_configured: 'Google sign-in is not configured yet. Add the Google OAuth credentials to the backend environment.',
-      google_sign_in_cancelled: 'Google sign-in was cancelled.',
-      google_email_unverified: 'Google could not verify this email address.',
-      google_auth_failed: 'Google sign-in failed. Please try again.',
-    };
     if (oauthError) {
-      setError(messages[oauthError] || 'Google sign-in failed. Please try again.');
+      setError('Login could not be completed. Please try again.');
       window.history.replaceState({}, document.title, window.location.pathname);
       return;
     }
@@ -34,7 +28,7 @@ export default function LoginPage() {
     setLoading(true);
     auth.loginWithToken(token)
       .then((signedInUser) => navigate(signedInUser?.role === 'PROJECT_MANAGER' ? '/team' : '/board', { replace: true }))
-      .catch(() => setError('Google sign-in could not finish. Please try again.'))
+      .catch(() => setError('Authentication could not finish. Please try again.'))
       .finally(() => setLoading(false));
   }, [auth, navigate]);
 
@@ -80,6 +74,17 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/30 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-elevated border border-slate-200/90 w-full max-w-md p-8 sm:p-10 animate-fade-in">
+        {/* Back to Home Button */}
+        <div className="flex items-center justify-between mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition group"
+          >
+            <span className="group-hover:-translate-x-0.5 transition-transform">&larr;</span>
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
         {/* Brand Logo & Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">
@@ -183,30 +188,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="flex items-center gap-3 my-5 text-[10px] font-semibold text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" />
-          OR CONTINUE WITH
-          <span className="h-px flex-1 bg-slate-200" />
-        </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => { setError(''); setLoading(true); window.location.assign(apiUrl('/auth/google')); }}
-          className="w-full py-2.5 px-4 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2.5 disabled:opacity-50 cursor-pointer"
-        >
-          <svg aria-hidden="true" viewBox="0 0 48 48" className="w-4 h-4">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.92 46.98 31.7 46.98 24.55Z" />
-            <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a23.9 23.9 0 0 0 0 21.58l7.98-6.2Z" transform="translate(0 4)" />
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.18 2.3-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48Z" />
-          </svg>
-          {loading ? 'Connecting to Google…' : 'Continue with Google'}
-        </button>
-
-
-
         {/* Sign up link */}
-        <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+        <div className="mt-6 pt-4 border-t border-slate-100 text-center">
           <Link
             to="/register"
             className="inline-block w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow-card"
