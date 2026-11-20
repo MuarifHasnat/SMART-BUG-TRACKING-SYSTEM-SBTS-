@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import ArchitectureModal from '../components/common/ArchitectureModal';
 import {
   IconKanban,
   IconDashboard,
@@ -16,6 +17,7 @@ export default function LandingPage() {
   const { user, authenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('developer');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [architectureModalOpen, setArchitectureModalOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#1877F2] via-[#1A73E8] to-[#0D47A1] text-white font-sans selection:bg-white selection:text-blue-800 relative pt-20 overflow-x-clip">
@@ -55,6 +57,13 @@ export default function LandingPage() {
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-8 text-xs font-bold text-white/90">
             <a href="#how-it-works" className="hover:text-sky-200 transition">How It Works</a>
+            <button
+              type="button"
+              onClick={() => setArchitectureModalOpen(true)}
+              className="hover:text-sky-200 transition cursor-pointer font-bold"
+            >
+              Architecture
+            </button>
             <a href="#roles" className="hover:text-sky-200 transition">For Teams</a>
             <a href="#jira-vs-sbts" className="hover:text-sky-200 transition">Jira vs SBTS</a>
             <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Logins</a>
@@ -111,6 +120,16 @@ export default function LandingPage() {
               >
                 How It Works
               </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setArchitectureModalOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full text-left px-3 py-2 rounded-lg hover:bg-white/15 transition font-bold"
+              >
+                Architecture
+              </button>
               <a
                 href="#roles"
                 onClick={() => setMobileMenuOpen(false)}
@@ -180,13 +199,23 @@ export default function LandingPage() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-center gap-4 mb-16">
-          <Link
-            to="/board"
-            className="px-8 py-3.5 rounded-xl text-sm font-bold text-blue-800 bg-white hover:bg-sky-50 shadow-2xl shadow-blue-950/40 hover:scale-105 transition duration-300 flex items-center gap-2"
-          >
-            <span>Kanban Board</span>
-            <span>&rarr;</span>
-          </Link>
+          {authenticated ? (
+            <Link
+              to="/board"
+              className="px-8 py-3.5 rounded-xl text-sm font-bold text-blue-800 bg-white hover:bg-sky-50 shadow-2xl shadow-blue-950/40 hover:scale-105 transition duration-300 flex items-center gap-2"
+            >
+              <span>Kanban Board</span>
+              <span>&rarr;</span>
+            </Link>
+          ) : (
+            <a
+              href="#kanban-preview"
+              className="px-8 py-3.5 rounded-xl text-sm font-bold text-blue-800 bg-white hover:bg-sky-50 shadow-2xl shadow-blue-950/40 hover:scale-105 transition duration-300 flex items-center gap-2"
+            >
+              <span>Kanban Board</span>
+              <span>&darr;</span>
+            </a>
+          )}
           <a
             href="#how-it-works"
             className="px-8 py-3.5 rounded-xl text-sm font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md transition duration-300"
@@ -217,7 +246,7 @@ export default function LandingPage() {
       </section>
 
       {/* DEMO KANBAN BOARD PREVIEW SECTION */}
-      <section className="relative px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto -mt-6 mb-20">
+      <section id="kanban-preview" className="scroll-mt-28 relative px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto -mt-6 mb-20">
         <div className="text-center mb-6">
           <span className="text-[11px] font-bold text-sky-200 uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full border border-white/20">
             Real-Time Agile Defect Board
@@ -871,7 +900,13 @@ export default function LandingPage() {
           </p>
           <div className="flex items-center gap-5 text-xs font-semibold text-white/90">
             <a href="#how-it-works" className="hover:text-sky-200 transition">Documentation</a>
-            <a href="#jira-vs-sbts" className="hover:text-sky-200 transition">Architecture</a>
+            <button
+              type="button"
+              onClick={() => setArchitectureModalOpen(true)}
+              className="hover:text-sky-200 transition cursor-pointer font-semibold"
+            >
+              Architecture
+            </button>
             <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Roles</a>
             <a href="https://github.com/MuarifHasnat/SMART-BUG-TRACKING-SYSTEM-SBTS-" target="_blank" rel="noreferrer" className="hover:text-sky-200 transition">
               GitHub Repo
@@ -879,6 +914,12 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* NON-TECHNICAL ARCHITECTURE POPUP MODAL */}
+      <ArchitectureModal
+        isOpen={architectureModalOpen}
+        onClose={() => setArchitectureModalOpen(false)}
+      />
     </div>
   );
 }
