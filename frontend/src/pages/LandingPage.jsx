@@ -880,16 +880,16 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="py-12 border-t border-white/20 bg-black/30 backdrop-blur-md text-xs text-blue-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <footer className="py-14 border-t border-sky-400/25 bg-gradient-to-b from-[#0a3578]/85 via-[#072454]/95 to-[#041635] backdrop-blur-xl text-xs text-blue-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-9">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
             <div className="flex flex-col sm:flex-row items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-lg ring-1 ring-white/30">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 via-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-lg ring-1 ring-white/30">
                 <IconBug className="w-5 h-5" />
               </div>
               <div>
                 <span className="font-bold text-white text-base block">Smart Bug Tracking System (SBTS)</span>
-                <span className="text-[11px] text-blue-200/80">Enterprise Defect Management &amp; Real-Time Agile Workflow</span>
+                <span className="text-[11px] text-sky-200/80">Enterprise Defect Management &amp; Real-Time Agile Workflow</span>
               </div>
             </div>
 
@@ -903,46 +903,37 @@ export default function LandingPage() {
                 Architecture
               </button>
               <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Roles</a>
-              <a
-                href="https://github.com/MuarifHasnat/SMART-BUG-TRACKING-SYSTEM-SBTS-"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-sky-200 transition inline-flex items-center gap-1.5"
-              >
-                <IconGithub className="w-3.5 h-3.5 text-white/90" />
-                <span>GitHub Repository</span>
-              </a>
             </div>
           </div>
 
           {/* Core Engineering Team Contributors */}
-          <div className="pt-6 border-t border-white/15">
-            <div className="text-center mb-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+          <div className="pt-8 border-t border-sky-400/20">
+            <div className="text-center mb-6">
+              <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-sky-400/15 border border-sky-400/30 text-sky-200 text-[11px] font-bold uppercase tracking-wider shadow-sm">
                 Developed With Precision By
-              </p>
-              <h3 className="text-sm font-extrabold text-white mt-1">Core Engineering Team</h3>
+              </span>
+              <h3 className="text-base font-extrabold text-white mt-2 tracking-tight">Core Engineering Team</h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-3xl mx-auto">
               {/* Hasib */}
-              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+              <div className="p-5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] backdrop-blur-md border border-white/20 hover:border-sky-300/60 transition-all duration-300 shadow-xl shadow-blue-950/40 text-center group">
                 <img
                   src="https://github.com/hasibulos.png"
                   alt="Hasibul Islam Hasib"
-                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  className="w-14 h-14 mx-auto rounded-full object-cover shadow-lg ring-2 ring-sky-300/60 group-hover:ring-sky-300 group-hover:scale-105 transition-all"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = 'https://ui-avatars.com/api/?name=Hasibul+Hasib&background=0284c7&color=fff';
                   }}
                 />
-                <div className="text-sm font-bold text-white mt-2.5">Hasibul Islam Hasib</div>
-                <div className="text-[11px] text-blue-200/80">DevOps &amp; Full-Stack</div>
+                <div className="text-sm font-bold text-white mt-3">Hasibul Islam Hasib</div>
+                <div className="text-[11.5px] text-sky-200/90 font-medium">DevOps &amp; Full-Stack</div>
                 <a
                   href="https://github.com/hasibulos"
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                  className="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/80 text-white text-xs font-semibold border border-sky-400/40 hover:border-sky-300 transition-all shadow-md group-hover:shadow-sky-400/20"
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@hasibulos</span>
@@ -950,23 +941,23 @@ export default function LandingPage() {
               </div>
 
               {/* Rakib */}
-              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+              <div className="p-5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] backdrop-blur-md border border-white/20 hover:border-sky-300/60 transition-all duration-300 shadow-xl shadow-blue-950/40 text-center group">
                 <img
                   src="https://github.com/MuarifHasnat.png"
                   alt="Muarif Hasnat Rakib"
-                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  className="w-14 h-14 mx-auto rounded-full object-cover shadow-lg ring-2 ring-sky-300/60 group-hover:ring-sky-300 group-hover:scale-105 transition-all"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = 'https://ui-avatars.com/api/?name=Muarif+Hasnat&background=4338ca&color=fff';
                   }}
                 />
-                <div className="text-sm font-bold text-white mt-2.5">Muarif Hasnat Rakib</div>
-                <div className="text-[11px] text-blue-200/80">Backend &amp; Architecture</div>
+                <div className="text-sm font-bold text-white mt-3">Muarif Hasnat Rakib</div>
+                <div className="text-[11.5px] text-sky-200/90 font-medium">Backend &amp; Architecture</div>
                 <a
                   href="https://github.com/MuarifHasnat"
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                  className="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/80 text-white text-xs font-semibold border border-sky-400/40 hover:border-sky-300 transition-all shadow-md group-hover:shadow-sky-400/20"
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@MuarifHasnat</span>
@@ -974,23 +965,23 @@ export default function LandingPage() {
               </div>
 
               {/* Wasi */}
-              <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
+              <div className="p-5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] backdrop-blur-md border border-white/20 hover:border-sky-300/60 transition-all duration-300 shadow-xl shadow-blue-950/40 text-center group">
                 <img
                   src="https://github.com/wasi3399.png"
                   alt="Wasi Ahmad"
-                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  className="w-14 h-14 mx-auto rounded-full object-cover shadow-lg ring-2 ring-sky-300/60 group-hover:ring-sky-300 group-hover:scale-105 transition-all"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = 'https://ui-avatars.com/api/?name=Wasi+Ahmad&background=7c3aed&color=fff';
                   }}
                 />
-                <div className="text-sm font-bold text-white mt-2.5">Wasi Ahmad</div>
-                <div className="text-[11px] text-blue-200/80">Frontend &amp; UI/UX</div>
+                <div className="text-sm font-bold text-white mt-3">Wasi Ahmad</div>
+                <div className="text-[11.5px] text-sky-200/90 font-medium">Frontend &amp; UI/UX</div>
                 <a
                   href="https://github.com/wasi3399"
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/40 hover:bg-black/60 text-white text-xs font-medium border border-white/20 hover:border-sky-300/60 transition shadow-sm"
+                  className="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-sky-950/60 hover:bg-sky-900/80 text-white text-xs font-semibold border border-sky-400/40 hover:border-sky-300 transition-all shadow-md group-hover:shadow-sky-400/20"
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@wasi3399</span>
@@ -1000,11 +991,11 @@ export default function LandingPage() {
           </div>
 
           {/* Bottom Bar: Copyright & Department Notice */}
-          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-blue-200/90 text-center sm:text-left">
-            <p className="text-[11.5px] text-blue-200/80">
+          <div className="pt-6 border-t border-sky-400/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-blue-100 text-center sm:text-left">
+            <p className="text-[12px] text-sky-100/90 font-medium">
               &copy; 2026 Smart Bug Tracking System (SBTS). All rights reserved.
             </p>
-            <p className="text-[11px] text-blue-200/70">
+            <p className="text-[11.5px] text-sky-200/80">
               Department of Computer Science &amp; Engineering &bull; Web Engineering Lab (CSE 3200)
             </p>
           </div>
