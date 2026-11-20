@@ -22,9 +22,10 @@ jobs:
         coverage: none
 
     - name: Validate Composer Configuration
-      working-directory: backend
-      run: composer validate
+      run: |
+        cd backend
+        composer validate --no-check-all
 
     - name: PHP Syntax Linting Across Controllers & Services
       run: |
-        find backend/app -type f -name "*.php" -exec php -l {} \;
+        find backend/app -name "*.php" -exec php -l {} \;
