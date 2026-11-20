@@ -887,30 +887,60 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="py-10 border-t border-white/20 bg-black/20 backdrop-blur-md text-center text-xs text-blue-100">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-md">
-              <IconBug className="w-4 h-4" />
+      <footer className="py-12 border-t border-white/20 bg-black/25 backdrop-blur-md text-xs text-blue-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center shadow-lg ring-1 ring-white/30">
+                <IconBug className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="font-bold text-white text-sm block">Smart Bug Tracking System (SBTS)</span>
+                <span className="text-[11px] text-blue-200/80">Enterprise Defect Management &amp; Real-Time Agile Workflow</span>
+              </div>
             </div>
-            <span className="font-bold text-white">Smart Bug Tracking System (SBTS)</span>
+
+            <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-white/90">
+              <a href="#how-it-works" className="hover:text-sky-200 transition">Documentation</a>
+              <button
+                type="button"
+                onClick={() => setArchitectureModalOpen(true)}
+                className="hover:text-sky-200 transition cursor-pointer font-semibold"
+              >
+                Architecture
+              </button>
+              <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Roles</a>
+              <a
+                href="https://github.com/MuarifHasnat/SMART-BUG-TRACKING-SYSTEM-SBTS-"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-sky-200 transition inline-flex items-center gap-1.5"
+              >
+                <span>GitHub Repository</span>
+                <span className="text-[10px]">&nearr;</span>
+              </a>
+            </div>
           </div>
-          <p className="text-[11px] text-blue-200/80">
-            Engineered with Laravel 11, React 18, Tailwind CSS, &amp; Laravel Reverb WebSockets.
-          </p>
-          <div className="flex items-center gap-5 text-xs font-semibold text-white/90">
-            <a href="#how-it-works" className="hover:text-sky-200 transition">Documentation</a>
-            <button
-              type="button"
-              onClick={() => setArchitectureModalOpen(true)}
-              className="hover:text-sky-200 transition cursor-pointer font-semibold"
-            >
-              Architecture
-            </button>
-            <a href="#demo-accounts" className="hover:text-sky-200 transition">Demo Roles</a>
-            <a href="https://github.com/MuarifHasnat/SMART-BUG-TRACKING-SYSTEM-SBTS-" target="_blank" rel="noreferrer" className="hover:text-sky-200 transition">
-              GitHub Repo
-            </a>
+
+          {/* Bottom Bar: Copyright & Developer Credits */}
+          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-blue-200/90 text-center sm:text-left">
+            <p className="text-[11.5px] text-blue-200/80">
+              &copy; 2026 Smart Bug Tracking System (SBTS). All rights reserved.
+            </p>
+            <div className="flex items-center gap-2 flex-wrap justify-center">
+              <span className="text-blue-100/90 text-[11.5px]">Developed with precision by</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
+                Hasib
+              </span>
+              <span className="text-blue-300/60">&bull;</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
+                Rakib
+              </span>
+              <span className="text-blue-300/60">&bull;</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-white font-semibold backdrop-blur-sm text-[11px] shadow-sm">
+                Wasi
+              </span>
+            </div>
           </div>
         </div>
       </footer>
