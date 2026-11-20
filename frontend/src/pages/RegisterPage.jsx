@@ -63,6 +63,17 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/30 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-elevated border border-slate-200/90 w-full max-w-lg p-8 sm:p-10 animate-fade-in">
+        {/* Back to Home Button */}
+        <div className="flex items-center justify-between mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition group"
+          >
+            <span className="group-hover:-translate-x-0.5 transition-transform">&larr;</span>
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
         {/* Step Indicator & Header */}
         <div className="text-center mb-6">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">
