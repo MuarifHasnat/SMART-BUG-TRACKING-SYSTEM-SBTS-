@@ -24,7 +24,7 @@ jobs:
     - name: Validate Composer Configuration
       run: |
         cd backend
-        composer validate --no-check-all
+        composer validate --no-check-lock --no-check-publish
 
     - name: PHP Syntax Linting Across Controllers & Services
       run: |
