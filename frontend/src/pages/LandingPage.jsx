@@ -911,7 +911,6 @@ export default function LandingPage() {
               >
                 <IconGithub className="w-3.5 h-3.5 text-white/90" />
                 <span>GitHub Repository</span>
-                <span className="text-[10px]">&nearr;</span>
               </a>
             </div>
           </div>
@@ -928,9 +927,15 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
               {/* Hasib */}
               <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
-                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-sky-400 to-blue-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
-                  H
-                </div>
+                <img
+                  src="https://github.com/hasibulos.png"
+                  alt="Hasibul Islam Hasib"
+                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://ui-avatars.com/api/?name=Hasibul+Hasib&background=0284c7&color=fff';
+                  }}
+                />
                 <div className="text-sm font-bold text-white mt-2.5">Hasibul Islam Hasib</div>
                 <div className="text-[11px] text-blue-200/80">DevOps &amp; Full-Stack</div>
                 <a
@@ -941,15 +946,20 @@ export default function LandingPage() {
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@hasibulos</span>
-                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
                 </a>
               </div>
 
               {/* Rakib */}
               <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
-                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-indigo-400 to-indigo-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
-                  R
-                </div>
+                <img
+                  src="https://github.com/MuarifHasnat.png"
+                  alt="Muarif Hasnat Rakib"
+                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://ui-avatars.com/api/?name=Muarif+Hasnat&background=4338ca&color=fff';
+                  }}
+                />
                 <div className="text-sm font-bold text-white mt-2.5">Muarif Hasnat Rakib</div>
                 <div className="text-[11px] text-blue-200/80">Backend &amp; Architecture</div>
                 <a
@@ -960,15 +970,20 @@ export default function LandingPage() {
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@MuarifHasnat</span>
-                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
                 </a>
               </div>
 
               {/* Wasi */}
               <div className="p-4 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 hover:border-sky-400/50 transition-all duration-300 shadow-md text-center group">
-                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-violet-400 to-purple-600 text-white font-extrabold flex items-center justify-center text-sm shadow ring-2 ring-white/30 group-hover:scale-105 transition-transform">
-                  W
-                </div>
+                <img
+                  src="https://github.com/wasi3399.png"
+                  alt="Wasi Ahmad"
+                  className="w-12 h-12 mx-auto rounded-full object-cover shadow-md ring-2 ring-white/40 group-hover:scale-105 transition-transform"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = 'https://ui-avatars.com/api/?name=Wasi+Ahmad&background=7c3aed&color=fff';
+                  }}
+                />
                 <div className="text-sm font-bold text-white mt-2.5">Wasi Ahmad</div>
                 <div className="text-[11px] text-blue-200/80">Frontend &amp; UI/UX</div>
                 <a
@@ -979,7 +994,6 @@ export default function LandingPage() {
                 >
                   <IconGithub className="w-3.5 h-3.5 text-sky-300" />
                   <span>@wasi3399</span>
-                  <span className="text-[10px] text-blue-300/80">&nearr;</span>
                 </a>
               </div>
             </div>
