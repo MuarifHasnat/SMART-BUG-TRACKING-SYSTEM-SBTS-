@@ -5,8 +5,10 @@ import { apiUrl } from '../services/api';
 import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@sbts.local');
-  const [password, setPassword] = useState('password123');
+  const demoAccounts = { admin: 'admin@sbts.local', manager: 'manager@sbts.local', developer: 'developer@sbts.local', tester: 'tester@sbts.local' };
+  const [email, setEmail] = useState(() => demoAccounts[new URLSearchParams(window.location.search).get('demo')] || '');
+  const [password, setPassword] = useState(() => new URLSearchParams(window.location.search).has('demo') ? 'password123' : '');
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -39,7 +41,7 @@ export default function LoginPage() {
     try {
       let signedInUser = null;
       if (auth && auth.login) {
-        signedInUser = await auth.login({ email: loginEmail, password: loginPassword });
+        signedInUser = await auth.login({ email: loginEmail, password: loginPassword, remember });
       } else {
         const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
@@ -65,11 +67,7 @@ export default function LoginPage() {
     await executeLogin(email, password);
   };
 
-  const handleQuickDemo = async (demoEmail) => {
-    setEmail(demoEmail);
-    setPassword('password123');
-    await executeLogin(demoEmail, 'password123');
-  };
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-violet-50/30 flex items-center justify-center p-4">
@@ -99,51 +97,6 @@ export default function LoginPage() {
           <p className="text-xs text-slate-500 mt-1">
             Enterprise defect management with real-time sync
           </p>
-        </div>
-
-        {/* 1-Click Role Demo Switcher */}
-        <div className="mb-6 p-4 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-2.5">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>1-Click Role Login:</span>
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">Pre-seeded accounts</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('admin@sbts.local')}
-              className="py-2 px-2 text-center bg-white hover:bg-slate-100 text-slate-900 border border-slate-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
-            >
-              🛡️ Admin
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('manager@sbts.local')}
-              className="py-2 px-2 text-center bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
-            >
-              👔 Manager
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('developer@sbts.local')}
-              className="py-2 px-2 text-center bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
-            >
-              💻 Developer
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemo('tester@sbts.local')}
-              className="py-2 px-2 text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer"
-            >
-              🧪 QA Tester
-            </button>
-          </div>
         </div>
 
         {error && (
@@ -178,6 +131,11 @@ export default function LoginPage() {
               className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition"
             />
           </div>
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            Remember me
+          </label>
 
           <button
             type="submit"

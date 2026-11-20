@@ -8,6 +8,8 @@ export function apiUrl(path) {
 
 export function getToken() {
   return (
+    window.sessionStorage.getItem(TOKEN_KEY) ||
+    window.sessionStorage.getItem('auth_token') ||
     window.localStorage.getItem(TOKEN_KEY) ||
     window.localStorage.getItem('auth_token') ||
     window.localStorage.getItem('token') ||
@@ -15,10 +17,14 @@ export function getToken() {
   );
 }
 
-export function setToken(token) {
+export function setToken(token, remember = true) {
   if (token) {
-    window.localStorage.setItem(TOKEN_KEY, token);
-    window.localStorage.setItem('auth_token', token);
+    const storage = remember ? window.localStorage : window.sessionStorage;
+    const otherStorage = remember ? window.sessionStorage : window.localStorage;
+    storage.setItem(TOKEN_KEY, token);
+    storage.setItem('auth_token', token);
+    otherStorage.removeItem(TOKEN_KEY);
+    otherStorage.removeItem('auth_token');
   } else {
     window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.removeItem('auth_token');
