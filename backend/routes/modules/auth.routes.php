@@ -22,6 +22,7 @@ Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::get('/', [ProjectController::class, 'index']);
     Route::post('/', [ProjectController::class, 'store']);
     Route::get('/{project}', [ProjectController::class, 'show']);
+    Route::get('/{project}/connected-team', [ProjectController::class, 'connectedTeam']);
     Route::get('/{project}/members', [ProjectController::class, 'getMembers']);
     Route::post('/{project}/members', [ProjectController::class, 'assignMembers']);
     Route::delete('/{project}/members/{user}', [ProjectController::class, 'removeMember']);
@@ -57,9 +58,16 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
         ->latest()
         ->take(25);
 
-    if ($role === 'DEVELOPER') {
+    if (in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
         $assignedProjectIds = $user->projects()->pluck('projects.id');
-        $query->whereHas('issue', fn ($issues) => $issues->whereIn('project_id', $assignedProjectIds));
+        // Developers and QA testers only receive activity tied to projects they belong to.
+        // Issue-less activity cannot be safely scoped to a project, so exclude it for these roles.
+        $query->whereHas('issue', function ($issues) use ($assignedProjectIds, $role, $user) {
+            $issues->whereIn('project_id', $assignedProjectIds);
+            if ($role === 'QA_TESTER') {
+                $issues->where('reporter_id', $user->id);
+            }
+        });
     }
 
     if ($projectId) {
@@ -99,7 +107,7 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
         ];
     });
 
-    if ($logs->isEmpty()) {
+    if ($logs->isEmpty() && !in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
         $logs = collect([
             [
                 'id' => 'welcome-1',

@@ -115,13 +115,6 @@ export default function DashboardPage() {
             </button>
             <ExportCsvButton projectId={activeProjectId} />
             <ExportPdfButton projectId={activeProjectId} />
-            <Link
-              to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
-            >
-              <IconArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Kanban Board</span>
-            </Link>
           </div>
         }
       />

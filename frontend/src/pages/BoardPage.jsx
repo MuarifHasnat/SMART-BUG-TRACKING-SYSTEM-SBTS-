@@ -184,6 +184,7 @@ export default function BoardPage() {
     }
 
     if (isTester) {
+      if (!projects.some((project) => Number(project.id) === Number(activeProjectId))) return null;
       return (
         <button
           type="button"

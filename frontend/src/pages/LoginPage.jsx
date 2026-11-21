@@ -55,7 +55,7 @@ export default function LoginPage() {
     window.history.replaceState({}, document.title, window.location.pathname);
     setLoading(true);
     auth.loginWithToken(token)
-      .then((signedInUser) => navigate(signedInUser?.role === 'PROJECT_MANAGER' ? '/team' : '/board', { replace: true }))
+      .then(() => navigate('/dashboard', { replace: true }))
       .catch(() => setError('Authentication could not finish. Please try again.'))
       .finally(() => setLoading(false));
   }, [auth, navigate]);
@@ -80,7 +80,7 @@ export default function LoginPage() {
         localStorage.setItem('auth_token', data.token);
         signedInUser = data.user;
       }
-      navigate(signedInUser?.role === 'PROJECT_MANAGER' ? '/team' : '/board');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {

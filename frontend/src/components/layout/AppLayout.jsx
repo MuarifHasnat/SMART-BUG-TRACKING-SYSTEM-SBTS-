@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useProject } from '../../context/ProjectContext';
 import NotificationDropdown from '../common/NotificationDropdown';
 import {
   IconDashboard,
@@ -37,10 +38,12 @@ const ROLE_BADGE = {
 
 export default function AppLayout({ children }) {
   const { user, logout } = useAuth();
+  const { projects, setActiveProjectId } = useProject();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [assignedProjectsOpen, setAssignedProjectsOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -109,6 +112,23 @@ export default function AppLayout({ children }) {
         </div>
 
         {/* Project Context Box */}
+        {role === 'QA_TESTER' && !sidebarCollapsed && (
+          <div className="mx-3 my-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <button type="button" onClick={() => setAssignedProjectsOpen((open) => !open)} className="flex w-full items-center justify-between text-left text-[10px] font-bold uppercase tracking-wider text-slate-500" aria-expanded={assignedProjectsOpen}>
+              <span>Assigned Projects</span>
+              <span aria-hidden="true">{assignedProjectsOpen ? '▴' : '▾'}</span>
+            </button>
+            {assignedProjectsOpen && (projects.length ? (
+              <div className="mt-2">
+                {projects.map((project) => (
+                  <button key={project.id} type="button" onClick={() => { setActiveProjectId(project.id); setMobileMenuOpen(false); }} className="mb-1 block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700" title={project.name}>
+                    {project.key} · {project.name}
+                  </button>
+                ))}
+              </div>
+            ) : <p className="mt-2 text-xs text-slate-500">No projects assigned</p>)}
+          </div>
+        )}
 
         {/* Navigation Links */}
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">

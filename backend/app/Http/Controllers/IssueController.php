@@ -25,14 +25,14 @@ class IssueController extends Controller
         $user = $request->user();
         $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
 
-        if ($role === 'DEVELOPER') {
+        if (in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
             $assignedProjectIds = $user->projects()->pluck('projects.id');
             abort_if($projectId && !$assignedProjectIds->contains((int) $projectId), 403, 'You can only view issues in projects assigned to you.');
         }
 
         $issues = Issue::with(['assignee', 'reporter'])
             ->when($projectId, fn($q) => $q->where('project_id', $projectId))
-            ->when($role === 'DEVELOPER' && !$projectId, fn($q) => $q->whereIn('project_id', $assignedProjectIds))
+            ->when(in_array($role, ['DEVELOPER', 'QA_TESTER'], true) && !$projectId, fn($q) => $q->whereIn('project_id', $assignedProjectIds))
             ->orderBy('order_index', 'asc')
             ->get();
 
@@ -236,7 +236,7 @@ class IssueController extends Controller
     {
         $user = $request->user();
         $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
-        if ($role === 'DEVELOPER') {
+        if (in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
             abort_unless(
                 $user->projects()->where('projects.id', $projectId)->exists(),
                 403,

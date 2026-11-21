@@ -16,7 +16,7 @@ class ProjectController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Project::withCount(['issues', 'members'])->latest();
-        if ($this->role($request) === 'DEVELOPER') {
+        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
             $query->whereHas('members', fn ($members) => $members->where('users.id', $request->user()->id));
         }
         $projects = $query->get();
@@ -30,6 +30,27 @@ class ProjectController extends Controller
         $project->load(['members:id,name,email,role']);
         $project->loadCount(['issues', 'members']);
         return response()->json(['data' => $project]);
+    }
+
+    public function connectedTeam(Request $request, Project $project): JsonResponse
+    {
+        $this->authorizeProjectAccess($request, $project);
+        $onlineCutoff = now()->subMinutes(3);
+        $members = $project->members()
+            ->select('users.id', 'users.name', 'users.role', 'users.last_seen_at')
+            ->whereIn('users.role', ['PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'])
+            ->orderBy('users.role')
+            ->orderBy('users.name')
+            ->get()
+            ->map(fn ($member) => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'role' => $member->role instanceof \BackedEnum ? $member->role->value : $member->role,
+                'last_seen_at' => $member->last_seen_at?->toIso8601String(),
+                'is_online' => $member->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
+            ]);
+
+        return response()->json(['data' => $members]);
     }
 
     // প্রজেক্টের মেম্বার ও উপলব্ধ ডেভেলপারদের তালিকা
@@ -227,7 +248,7 @@ class ProjectController extends Controller
 
     private function authorizeProjectAccess(Request $request, Project $project): void
     {
-        if ($this->role($request) === 'DEVELOPER') {
+        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
             abort_unless(
                 $project->members()->where('users.id', $request->user()->id)->exists(),
                 403,

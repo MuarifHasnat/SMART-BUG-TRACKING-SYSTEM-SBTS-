@@ -7,12 +7,12 @@ import { api } from '../services/api';
 import { appCache } from '../services/cache';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
-import { IconKanban, IconClock, IconPlus, IconTeam, IconArrowLeft, IconBug } from '../components/common/Icons';
+import { IconKanban, IconClock, IconPlus, IconTeam, IconBug } from '../components/common/Icons';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
 
 export default function ListPage() {
   const { user } = useAuth();
-  const { activeProjectId, activeProject } = useProject();
+  const { activeProjectId, activeProject, projects } = useProject();
 
   const cachedIssues = activeProjectId ? appCache.get(`issues_${activeProjectId}`) : null;
   const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
@@ -26,6 +26,7 @@ export default function ListPage() {
   const isManager = role === 'PROJECT_MANAGER';
   const isTester = role === 'QA_TESTER';
   const isAdmin = role === 'ADMIN';
+  const testerHasProject = isTester && projects.some((project) => Number(project.id) === Number(activeProjectId));
 
   const loadIssues = useCallback((isBackground = false) => {
     if (!activeProjectId) return;
@@ -69,6 +70,10 @@ export default function ListPage() {
   }, [activeProjectId]);
 
   const handleCreate = async (formData) => {
+    if (isTester && !testerHasProject) {
+      alert('You must be assigned to a project before reporting a bug.');
+      return;
+    }
     try {
       const form = new FormData();
       form.append('project_id', activeProjectId);
@@ -103,10 +108,12 @@ export default function ListPage() {
         subtitle={`Comprehensive tabular view and defect filtering for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2">
-            {isTester && (
+            {isTester && testerHasProject && (
               <button
                 type="button"
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => {
+                  if (testerHasProject) setIsModalOpen(true);
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-card transition cursor-pointer"
               >
                 <IconBug className="w-3.5 h-3.5" />
@@ -132,13 +139,6 @@ export default function ListPage() {
                 <span>Manage Team</span>
               </Link>
             )}
-            <Link
-              to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
-            >
-              <IconArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-              <span>Back to Kanban Board</span>
-            </Link>
           </div>
         }
       />
@@ -198,7 +198,7 @@ export default function ListPage() {
       )}
 
       {/* Create Issue Modal */}
-      {!isManager && (
+      {!isManager && (!isTester || testerHasProject) && (
         <CreateIssueModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}

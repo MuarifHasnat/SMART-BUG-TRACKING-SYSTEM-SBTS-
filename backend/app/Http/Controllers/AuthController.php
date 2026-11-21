@@ -19,7 +19,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-            'role' => ['nullable', 'in:PROJECT_MANAGER,ADMIN,DEVELOPER,QA_TESTER'],
+            'role' => ['nullable', 'in:PROJECT_MANAGER,DEVELOPER,QA_TESTER'],
         ]);
 
         // ডাটাবেজে নতুন ম্যানেজার তৈরি করা

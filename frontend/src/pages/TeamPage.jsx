@@ -15,7 +15,6 @@ import {
   IconSearch,
   IconTrash,
   IconChevronRight,
-  IconArrowLeft,
 } from '../components/common/Icons';
 import { api } from '../services/api';
 import { appCache } from '../services/cache';
@@ -43,6 +42,23 @@ const ROLE_BADGE = {
 export default function TeamPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject, projects, setActiveProjectId, refreshProjects } = useProject();
+  const [connectedTeam, setConnectedTeam] = useState([]);
+  const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
+  const isTester = role === 'QA_TESTER';
+
+  useEffect(() => {
+    if (!isTester || !activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId))) {
+      setConnectedTeam([]);
+      return;
+    }
+    let active = true;
+    const loadConnectedTeam = () => api(`/projects/${activeProjectId}/connected-team`)
+      .then((result) => { if (active) setConnectedTeam(result.data || []); })
+      .catch(() => { if (active) setConnectedTeam([]); });
+    loadConnectedTeam();
+    const timer = window.setInterval(loadConnectedTeam, 30_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isTester, activeProjectId, projects]);
 
   const cachedTeam = activeProjectId ? appCache.get(`team_${activeProjectId}`) : null;
   const [assignedMembers, setAssignedMembers] = useState(() => cachedTeam?.members || []);
@@ -65,7 +81,6 @@ export default function TeamPage() {
   });
   const [creatingMember, setCreatingMember] = useState(false);
 
-  const role = user?.role?.toString() || 'DEVELOPER';
   const isAdmin = role === 'ADMIN';
   const canManageTeam = isAdmin || role === 'PROJECT_MANAGER';
 
@@ -220,6 +235,33 @@ export default function TeamPage() {
   const qaCount = assignedMembers.filter((m) => m.role === 'QA_TESTER').length;
   const pmCount = assignedMembers.filter((m) => m.role === 'PROJECT_MANAGER').length;
 
+  if (isTester) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-5">
+        <WorkspaceHeader title={`${activeProject?.name || 'Assigned Project'} · Team`} subtitle="Project members and connection status" />
+        {!activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId)) ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No assigned project selected.</div>
+        ) : connectedTeam.length ? (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div className="grid grid-cols-[1fr_auto] gap-4 border-b border-slate-100 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400"><span>Project Member</span><span>Status</span></div>
+            {connectedTeam.map((member) => (
+              <div key={member.id} className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-slate-50 px-5 py-4 last:border-0">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-800">{member.name}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">ID: {member.id} · {ROLE_BADGE[member.role]?.label || member.role}</p>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${member.is_online ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${member.is_online ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  {member.is_online ? 'Online' : 'Offline'}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No project team members found.</div>}
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6 animate-fade-in">
       {/* Workspace Header with Active Project Context */}
@@ -236,13 +278,6 @@ export default function TeamPage() {
               <IconPlus className="w-3.5 h-3.5" />
               <span>Onboard New Developer</span>
             </button>}
-            <Link
-              to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
-            >
-              <IconArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-              <span>Back to Kanban Board</span>
-            </Link>
           </div>
         }
       />
