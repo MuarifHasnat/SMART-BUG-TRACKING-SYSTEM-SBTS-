@@ -14,9 +14,8 @@ class DeveloperActivityController extends Controller
         $role = $role instanceof \BackedEnum ? $role->value : $role;
         abort_unless(in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true), 403, 'Only project managers can view the developer directory.');
 
-        $onlineCutoff = now()->subMinutes(3);
+        $onlineCutoff = now()->subMinutes(15);
         $developers = User::query()
-            ->whereIn('role', ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'])
             ->with('projects:id,name,key')
             ->orderBy('name')
             ->get()
@@ -29,7 +28,7 @@ class DeveloperActivityController extends Controller
                     'role' => $roleVal,
                     'last_login_at' => $developer->last_login_at?->toIso8601String(),
                     'last_seen_at' => $developer->last_seen_at?->toIso8601String(),
-                    'is_online' => $developer->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
+                    'is_online' => $developer->last_seen_at ? $developer->last_seen_at->greaterThanOrEqualTo($onlineCutoff) : false,
                     'projects' => $developer->projects->map(fn ($project) => [
                         'id' => $project->id,
                         'name' => $project->name,
