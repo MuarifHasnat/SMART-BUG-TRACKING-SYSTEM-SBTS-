@@ -67,6 +67,24 @@ class ProjectController extends Controller
         return response()->json(['data' => $members]);
     }
 
+    public function assignees(Request $request, Project $project): JsonResponse
+    {
+        $this->authorizeProjectAccess($request, $project);
+
+        $developers = $project->members()
+            ->where('users.role', 'DEVELOPER')
+            ->select('users.id', 'users.name', 'users.role')
+            ->orderBy('users.name')
+            ->get()
+            ->map(fn ($developer) => [
+                'id' => $developer->id,
+                'name' => $developer->name,
+                'role' => $developer->role instanceof \BackedEnum ? $developer->role->value : $developer->role,
+            ]);
+
+        return response()->json(['data' => $developers]);
+    }
+
     // প্রজেক্টের মেম্বার ও উপলব্ধ ডেভেলপারদের তালিকা
     public function getMembers(Request $request, Project $project): JsonResponse
     {

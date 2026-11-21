@@ -35,7 +35,7 @@ const getAvatarGradient = (name = '') => {
   return gradients[charCode % gradients.length];
 };
 
-export const IssueTable = ({ issues = [], onSelectIssue, onDeleteIssue }) => {
+export const IssueTable = ({ issues = [], assignees = [], onAssignIssue, onSelectIssue, onDeleteIssue }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
@@ -286,18 +286,35 @@ export const IssueTable = ({ issues = [], onSelectIssue, onDeleteIssue }) => {
 
                     {/* Assignee */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-6 h-6 rounded-full bg-gradient-to-tr ${getAvatarGradient(
-                            assigneeName
-                          )} text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs`}
+                      {onAssignIssue ? (
+                        <select
+                          aria-label={`Assign ${issue.key || `issue ${issue.id}`}`}
+                          value={issue.assignee?.id || issue.assignee_id || ''}
+                          onClick={(event) => event.stopPropagation()}
+                          onChange={(event) => onAssignIssue(issue, event.target.value)}
+                          className="max-w-[180px] rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
                         >
-                          {assigneeInitial}
+                          <option value="">Unassigned</option>
+                          {assignees.map((assignee) => (
+                            <option key={assignee.id} value={assignee.id}>
+                              {assignee.name} (Developer)
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={`w-6 h-6 rounded-full bg-gradient-to-tr ${getAvatarGradient(
+                              assigneeName
+                            )} text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs`}
+                          >
+                            {assigneeInitial}
+                          </div>
+                          <span className="text-slate-700 font-semibold truncate max-w-[140px]">
+                            {assigneeName}
+                          </span>
                         </div>
-                        <span className="text-slate-700 font-semibold truncate max-w-[140px]">
-                          {assigneeName}
-                        </span>
-                      </div>
+                      )}
                     </td>
 
                     {/* Actions */}

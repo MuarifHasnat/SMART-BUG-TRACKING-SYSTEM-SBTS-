@@ -17,6 +17,7 @@ export default function ListPage() {
   const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
 
   const [issues, setIssues] = useState(() => (hasCached ? cachedIssues : []));
+  const [projectDevelopers, setProjectDevelopers] = useState([]);
   const [loading, setLoading] = useState(!hasCached);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -59,6 +60,20 @@ export default function ListPage() {
   }, [activeProjectId, loadIssues]);
 
   useEffect(() => {
+    if (!activeProjectId) {
+      setProjectDevelopers([]);
+      return;
+    }
+    setProjectDevelopers([]);
+    api(`/projects/${activeProjectId}/assignees`)
+      .then((res) => setProjectDevelopers(res.data || []))
+      .catch((err) => {
+        console.error('Could not load project developers:', err);
+        setProjectDevelopers([]);
+      });
+  }, [activeProjectId]);
+
+  useEffect(() => {
     if (!activeProjectId) return;
     const unsubscribe = appCache.subscribe(`issues_${activeProjectId}`, (updated) => {
       if (Array.isArray(updated)) {
@@ -97,6 +112,23 @@ export default function ListPage() {
       }
     } catch (err) {
       alert(`Could not create issue: ${err.message}`);
+    }
+  };
+
+  const handleAssignIssue = async (issue, assigneeId) => {
+    try {
+      const result = await api(`/issues/${issue.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ assignee_id: assigneeId ? Number(assigneeId) : null }),
+      });
+      const updated = result?.data || result;
+      setIssues((current) => {
+        const next = current.map((item) => (item.id === issue.id ? { ...item, ...updated } : item));
+        appCache.set(`issues_${activeProjectId}`, next);
+        return next;
+      });
+    } catch (err) {
+      alert(`Could not assign issue: ${err.message}`);
     }
   };
 
@@ -144,6 +176,8 @@ export default function ListPage() {
       ) : (
         <IssueTable
           issues={issues}
+          assignees={projectDevelopers}
+          onAssignIssue={handleAssignIssue}
           onSelectIssue={setSelectedIssue}
           onDeleteIssue={async (issueId, title) => {
             if (!window.confirm(`Permanently delete "${title}"? This cannot be undone.`)) return;
