@@ -157,32 +157,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Burndown Chart Card */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 tracking-tight">
-              Sprint Burndown Trajectory
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Ideal linear burn rate vs actual remaining story points (10-day agile cycle)
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-0.5 bg-slate-300 rounded-full inline-block" />
-              <span className="text-slate-500">Ideal Guideline</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-1 bg-indigo-600 rounded-full inline-block" />
-              <span className="text-indigo-600 font-bold">Actual Burn</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="h-72 w-full pt-4">
-          <BurndownChart data={burndown?.days || []} />
-        </div>
-      </div>
+      <BurndownChart burndownData={burndown || {}} />
 
       {/* Status Breakdown Section */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card">
