@@ -7,7 +7,6 @@ import UserManagementTable from '../components/admin/UserManagementTable';
 import {
   IconPlus,
   IconTeam,
-  IconUser,
   IconShield,
   IconCheck,
   IconClose,
@@ -70,17 +69,7 @@ export default function TeamPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [notification, setNotification] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [showGlobalDirectory, setShowGlobalDirectory] = useState(false);
-
-  // New member modal form state
-  const [newMemberForm, setNewMemberForm] = useState({
-    name: '',
-    email: '',
-    role: 'DEVELOPER',
-    password: 'password123',
-  });
-  const [creatingMember, setCreatingMember] = useState(false);
 
   const isAdmin = role === 'ADMIN';
   const canManageTeam = isAdmin || role === 'PROJECT_MANAGER';
@@ -183,45 +172,6 @@ export default function TeamPage() {
     }
   };
 
-  // Create brand new member and assign to project
-  const handleCreateNewMember = async (e) => {
-    e.preventDefault();
-    if (!newMemberForm.name.trim()) {
-      alert('Please enter member name.');
-      return;
-    }
-
-    const cleanName = newMemberForm.name.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-    const email = newMemberForm.email?.trim() || `${cleanName || 'dev'}_${Math.floor(100 + Math.random() * 900)}@sbts.local`;
-    const payloadMember = {
-      ...newMemberForm,
-      name: newMemberForm.name.trim(),
-      email,
-    };
-
-    setCreatingMember(true);
-    try {
-      await api(`/projects/${activeProjectId}/members`, {
-        method: 'POST',
-        body: JSON.stringify({
-          new_members: [payloadMember],
-          create_starter_tasks: true,
-        }),
-      });
-
-      setNewMemberForm({ name: '', email: '', role: 'DEVELOPER', password: 'password123' });
-      setIsModalOpen(false);
-      await loadProjectTeam();
-      refreshProjects?.();
-      setNotification(`✅ New member added and assigned to ${activeProject?.name}!`);
-      setTimeout(() => setNotification(''), 4000);
-    } catch (err) {
-      alert(`Failed to create member: ${err.message}`);
-    } finally {
-      setCreatingMember(false);
-    }
-  };
-
   // Filter available developers
   const filteredAvailableUsers = availableUsers.filter((u) => {
     if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
@@ -271,18 +221,6 @@ export default function TeamPage() {
       <WorkspaceHeader
         title={`${activeProject?.name || 'Project'} · Team Management`}
         subtitle={`Assign developers, QA testers, and engineers to project sprint lanes (${activeProject?.key || 'PROJ'})`}
-        action={
-          <div className="flex items-center gap-2">
-            {canManageTeam && <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span>Onboard New Developer</span>
-            </button>}
-          </div>
-        }
       />
 
       {canManageTeam && (
@@ -290,8 +228,6 @@ export default function TeamPage() {
           <strong>Project-specific team:</strong> Choose a project from the Active Project selector, then add or remove members below. Changes apply only to <strong>{activeProject?.name || 'the selected project'}</strong>.
         </div>
       )}
-
-      {(role === 'PROJECT_MANAGER' || isAdmin) && <DeveloperActivityPanel />}
 
       {/* Notification Toast */}
       {notification && (
@@ -433,7 +369,7 @@ export default function TeamPage() {
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right">
-                        {canManageTeam && <button
+                        {canManageTeam && (isAdmin || ['DEVELOPER', 'QA_TESTER'].includes(member.role)) && <button
                           type="button"
                           disabled={removingId === member.id}
                           onClick={() => handleRemoveMember(member)}
@@ -463,10 +399,10 @@ export default function TeamPage() {
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
-              <span>Registered Developers & QA Testers (Click to Assign)</span>
+              <span>Registered Developer & Tester Accounts</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Click on any developer card or the "+ Add" button to assign them to <strong>{activeProject?.name || 'this project'}</strong> instantly
+              Choose a role to see registered accounts, then add an account to <strong>{activeProject?.name || 'this project'}</strong>
             </p>
           </div>
 
@@ -474,8 +410,8 @@ export default function TeamPage() {
           <div className="flex items-center gap-1.5 flex-wrap">
             {[
               { id: 'ALL', label: 'All Members' },
-              { id: 'DEVELOPER', label: 'Developers' },
-              { id: 'QA_TESTER', label: 'QA Testers' },
+              { id: 'DEVELOPER', label: 'Add Developer' },
+              { id: 'QA_TESTER', label: 'Add Tester' },
             ].map((f) => (
               <button
                 key={f.id}
@@ -626,104 +562,8 @@ export default function TeamPage() {
         </div>
       )}
 
-      {/* SECTION 4: Onboard New Developer Modal */}
-      {isModalOpen && canManageTeam && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fade-in"
-          onClick={(e) => e.target === e.currentTarget && setIsModalOpen(false)}
-        >
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-7 border border-slate-100 animate-slide-in relative">
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-xs">
-                  <IconUser className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 leading-tight">Onboard New Team Member</h2>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Will be automatically assigned to {activeProject?.name}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition cursor-pointer"
-                aria-label="Close modal"
-              >
-                <IconClose className="w-4 h-4" />
-              </button>
-            </div>
+      {(role === 'PROJECT_MANAGER' || isAdmin) && <DeveloperActivityPanel />}
 
-            <form onSubmit={handleCreateNewMember} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Full Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. John Doe"
-                  value={newMemberForm.name}
-                  onChange={(e) => setNewMemberForm({ ...newMemberForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Work Email <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="dev@sbts.local"
-                  value={newMemberForm.email}
-                  onChange={(e) => setNewMemberForm({ ...newMemberForm, email: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Role in Project
-                </label>
-                <select
-                  value={newMemberForm.role}
-                  onChange={(e) => setNewMemberForm({ ...newMemberForm, role: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
-                >
-                  <option value="DEVELOPER">Developer (Core Engineer)</option>
-                  <option value="QA_TESTER">QA Tester (Verification)</option>
-                  <option value="PROJECT_MANAGER">Project Manager (Sprint Lead)</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingMember}
-                  className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl shadow-card shadow-indigo-600/20 transition cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  {creatingMember ? (
-                    <>
-                      <IconClock className="w-3.5 h-3.5 animate-spin" />
-                      <span>Creating Member…</span>
-                    </>
-                  ) : (
-                    <span>Add Member to Project</span>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

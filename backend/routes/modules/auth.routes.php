@@ -21,6 +21,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::get('/', [ProjectController::class, 'index']);
     Route::post('/', [ProjectController::class, 'store']);
+    Route::post('/validate-github', [ProjectController::class, 'validateGithubRepository']);
     Route::get('/{project}', [ProjectController::class, 'show']);
     Route::get('/{project}/connected-team', [ProjectController::class, 'connectedTeam']);
     Route::get('/{project}/members', [ProjectController::class, 'getMembers']);

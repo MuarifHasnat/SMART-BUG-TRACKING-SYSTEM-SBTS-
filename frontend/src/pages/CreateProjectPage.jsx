@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProject } from '../context/ProjectContext';
-import { IconBug, IconClock, IconChevronRight, IconArrowLeft } from '../components/common/Icons';
-import { apiUrl, getToken } from '../services/api';
+import { IconBug, IconClock, IconArrowLeft } from '../components/common/Icons';
+import { api, apiUrl, getToken } from '../services/api';
 
 export default function CreateProjectPage() {
   const navigate = useNavigate();
@@ -10,6 +10,9 @@ export default function CreateProjectPage() {
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
+  const [repositoryUrl, setRepositoryUrl] = useState('');
+  const [repositoryScan, setRepositoryScan] = useState(null);
+  const [checkingRepository, setCheckingRepository] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const token = getToken();
@@ -40,6 +43,10 @@ export default function CreateProjectPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (repositoryUrl.trim() && repositoryScan?.valid !== true) {
+      setError('Verify the GitHub repository before creating the project, or clear the GitHub URL field.');
+      return;
+    }
     setLoading(true);
 
     const token = getToken();
@@ -52,7 +59,7 @@ export default function CreateProjectPage() {
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name, key, description }),
+        body: JSON.stringify({ name, key, description, repository_url: repositoryUrl.trim() || null }),
       });
 
       const result = await res.json();
@@ -65,15 +72,29 @@ export default function CreateProjectPage() {
       if (setActiveProjectId) setActiveProjectId(createdProject.id);
       if (refreshProjects) refreshProjects();
 
-      navigate(
-        `/onboarding/team?project_id=${createdProject.id}&project_name=${encodeURIComponent(
-          createdProject.name
-        )}`
-      );
+      navigate('/dashboard');
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyRepository = async () => {
+    if (!repositoryUrl.trim()) return;
+    setCheckingRepository(true);
+    setRepositoryScan({ state: 'checking', message: 'Checking GitHub repository…' });
+    try {
+      const result = await api('/projects/validate-github', {
+        method: 'POST',
+        body: JSON.stringify({ repository_url: repositoryUrl.trim() }),
+      });
+      setRepositoryUrl(result.repository_url || repositoryUrl.trim());
+      setRepositoryScan({ state: 'valid', valid: true, message: `${result.repository_name || 'Repository'} is valid and public.` });
+    } catch (err) {
+      setRepositoryScan({ state: 'invalid', valid: false, message: err.message || 'Could not verify this GitHub repository.' });
+    } finally {
+      setCheckingRepository(false);
     }
   };
 
@@ -84,11 +105,11 @@ export default function CreateProjectPage() {
         <div className="flex items-center justify-between mb-4">
           <button
             type="button"
-            onClick={() => navigate('/board')}
+            onClick={() => navigate('/dashboard')}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition cursor-pointer"
           >
             <IconArrowLeft className="w-4 h-4" />
-            <span>Back to Board</span>
+            <span>Back to Dashboard</span>
           </button>
         </div>
 
@@ -164,17 +185,48 @@ export default function CreateProjectPage() {
             />
           </div>
 
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              GitHub Repository (Optional)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                placeholder="https://github.com/owner/repository"
+                value={repositoryUrl}
+                onChange={(e) => {
+                  setRepositoryUrl(e.target.value);
+                  setRepositoryScan(null);
+                }}
+                className="min-w-0 flex-1 px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition"
+              />
+              <button
+                type="button"
+                onClick={handleVerifyRepository}
+                disabled={!repositoryUrl.trim() || checkingRepository || loading}
+                className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {checkingRepository ? 'Checking…' : 'Check Link'}
+              </button>
+            </div>
+            {repositoryScan && (
+              <p className={`mt-1.5 text-[11px] font-semibold ${repositoryScan.state === 'valid' ? 'text-emerald-700' : repositoryScan.state === 'checking' ? 'text-slate-500' : 'text-rose-600'}`}>
+                {repositoryScan.message}
+              </p>
+            )}
+          </div>
+
           <div className="pt-3 flex items-center justify-between gap-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => navigate('/board')}
+              onClick={() => navigate('/dashboard')}
               className="text-xs font-semibold text-slate-400 hover:text-slate-700 transition cursor-pointer"
             >
-              Skip to Board
+              Skip to Dashboard
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || checkingRepository || (repositoryUrl.trim() !== '' && repositoryScan?.valid !== true)}
               className="py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/25 transition cursor-pointer inline-flex items-center gap-1.5"
             >
               {loading ? (
@@ -184,8 +236,7 @@ export default function CreateProjectPage() {
                 </>
               ) : (
                 <>
-                  <span>Next: Assign Developers</span>
-                  <IconChevronRight className="w-3.5 h-3.5" />
+                  <span>Save</span>
                 </>
               )}
             </button>

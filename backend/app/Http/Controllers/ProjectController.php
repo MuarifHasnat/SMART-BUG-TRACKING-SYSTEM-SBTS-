@@ -7,8 +7,10 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
@@ -31,6 +33,17 @@ class ProjectController extends Controller
         $project->load(['members:id,name,email,role']);
         $project->loadCount(['issues', 'members']);
         return response()->json(['data' => $project]);
+    }
+
+    public function validateGithubRepository(Request $request): JsonResponse
+    {
+        $this->authorizeTeamManagement($request);
+        $validated = $request->validate([
+            'repository_url' => ['required', 'string', 'max:255'],
+        ]);
+
+        $result = $this->scanGithubRepository($validated['repository_url']);
+        return response()->json($result, $result['http_status']);
     }
 
     public function connectedTeam(Request $request, Project $project): JsonResponse
@@ -58,6 +71,7 @@ class ProjectController extends Controller
     public function getMembers(Request $request, Project $project): JsonResponse
     {
         $this->authorizeTeamManagement($request);
+        $this->authorizeProjectAccess($request, $project);
         $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get();
         $memberIds = $members->pluck('id')->toArray();
 
@@ -102,12 +116,25 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'key' => ['required', 'string', 'max:10', 'alpha_num', 'unique:projects,key'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'repository_url' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (!empty($validated['repository_url'])) {
+            $scan = $this->scanGithubRepository($validated['repository_url']);
+            if (!$scan['valid']) {
+                return response()->json([
+                    'message' => $scan['message'],
+                    'errors' => ['repository_url' => [$scan['message']]],
+                ], $scan['http_status']);
+            }
+            $validated['repository_url'] = $scan['repository_url'];
+        }
 
         $project = Project::create([
             'name' => $validated['name'],
             'key' => strtoupper($validated['key']),
             'description' => $validated['description'] ?? null,
+            'repository_url' => $validated['repository_url'] ?? null,
         ]);
 
         // Automatically assign creator (Admin/Manager) as member
@@ -126,6 +153,7 @@ class ProjectController extends Controller
     public function assignMembers(Request $request, Project $project): JsonResponse
     {
         $this->authorizeTeamManagement($request);
+        $this->authorizeProjectAccess($request, $project);
 
         $validated = $request->validate([
             'user_id' => [
@@ -229,6 +257,16 @@ class ProjectController extends Controller
     public function removeMember(Request $request, Project $project, User $user): JsonResponse
     {
         $this->authorizeTeamManagement($request);
+        $this->authorizeProjectAccess($request, $project);
+
+        if ($this->role($request) === 'PROJECT_MANAGER') {
+            $memberRole = $user->role instanceof \BackedEnum ? $user->role->value : $user->role;
+            abort_unless(
+                in_array($memberRole, ['DEVELOPER', 'QA_TESTER'], true),
+                403,
+                'Project Managers can only remove developers and QA testers from a project.'
+            );
+        }
 
         $project->members()->detach($user->id);
 
@@ -263,9 +301,67 @@ class ProjectController extends Controller
         );
     }
 
+    private function scanGithubRepository(string $url): array
+    {
+        $parts = parse_url(trim($url));
+        $path = trim($parts['path'] ?? '', '/');
+        $isGithubUrl = ($parts['scheme'] ?? '') === 'https'
+            && strtolower($parts['host'] ?? '') === 'github.com'
+            && !isset($parts['user'])
+            && !isset($parts['pass'])
+            && !isset($parts['port'])
+            && !isset($parts['query'])
+            && !isset($parts['fragment'])
+            && preg_match('/^([A-Za-z0-9-]{1,39})\/([A-Za-z0-9_.-]+?)(?:\.git)?$/', $path, $matches);
+
+        if (!$isGithubUrl) {
+            return [
+                'valid' => false,
+                'message' => 'Enter a valid public GitHub repository URL, such as https://github.com/owner/repository.',
+                'http_status' => 422,
+            ];
+        }
+
+        $owner = $matches[1];
+        $repository = preg_replace('/\.git$/i', '', $matches[2]);
+        $canonicalUrl = "https://github.com/{$owner}/{$repository}";
+
+        try {
+            $response = Http::acceptJson()
+                ->withUserAgent('SBTS-GitHub-Repository-Validator')
+                ->timeout(8)
+                ->get("https://api.github.com/repos/{$owner}/{$repository}");
+        } catch (ConnectionException) {
+            return [
+                'valid' => false,
+                'message' => 'Could not reach GitHub to verify this repository. Please try again.',
+                'http_status' => 503,
+            ];
+        }
+
+        if (!$response->successful()) {
+            $notFound = $response->status() === 404;
+            return [
+                'valid' => false,
+                'message' => $notFound
+                    ? 'GitHub repository was not found or is private. Use a public repository URL.'
+                    : 'GitHub could not verify this repository right now. Please try again.',
+                'http_status' => $notFound ? 422 : 503,
+            ];
+        }
+
+        return [
+            'valid' => true,
+            'repository_url' => $response->json('html_url') ?: $canonicalUrl,
+            'repository_name' => $response->json('full_name'),
+            'message' => 'GitHub repository is valid and public.',
+            'http_status' => 200,
+        ];
+    }
+
     private function authorizeProjectAccess(Request $request, Project $project): void
     {
-        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
+        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'], true)) {
             abort_unless(
                 $project->members()->where('users.id', $request->user()->id)->exists(),
                 403,

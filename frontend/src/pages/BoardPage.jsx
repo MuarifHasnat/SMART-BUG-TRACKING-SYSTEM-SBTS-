@@ -47,6 +47,7 @@ export default function BoardPage() {
   const isTester = role === 'QA_TESTER';
   const isManager = role === 'PROJECT_MANAGER';
   const isAdmin = role === 'ADMIN';
+  const isAssignedToActiveProject = projects.some((project) => Number(project.id) === Number(activeProjectId));
 
   // বোর্ডে মোট ইস্যুর সংখ্যা হিসাব
   const totalIssuesCount = useMemo(() => {
@@ -164,42 +165,45 @@ export default function BoardPage() {
 
   // রোল অনুযায়ী হেডারের অ্যাকশন বাটন তৈরি
   const renderHeaderAction = () => {
-    // Project Manager: কেবল দেখতে পারবে এবং টিম ম্যানেজ করতে পারবে (Create Issue বাটন থাকবে না)
+    // Project Manager: issues দেখতে পারবে, কিন্তু পরিবর্তন করতে পারবে না
     if (isManager) {
       return (
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span>Manager (View-Only Board)</span>
-          </span>
-          <Link
-            to="/team"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
-          >
-            <IconTeam className="w-4 h-4" />
-            <span>Manage Team</span>
-          </Link>
-        </div>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl shadow-2xs">
+          <span className="w-2 h-2 rounded-full bg-amber-500" />
+          <span>Manager · View Only</span>
+        </span>
       );
     }
 
     if (isTester) {
       if (!projects.some((project) => Number(project.id) === Number(activeProjectId))) return null;
       return (
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-card transition cursor-pointer"
-        >
-          <IconBug className="w-4 h-4" />
-          <span>Report Bug (QA)</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {isAssignedToActiveProject && activeProject?.repository_url && (
+            <a href={activeProject.repository_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">
+              GitHub Repository ↗
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-card transition cursor-pointer"
+          >
+            <IconBug className="w-4 h-4" />
+            <span>Report Bug (QA)</span>
+          </button>
+        </div>
       );
     }
 
     if (isDeveloper) {
       return (
         <div className="flex items-center gap-2">
+          {isAssignedToActiveProject && activeProject?.repository_url && (
+            <a href={activeProject.repository_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">
+              GitHub Repository ↗
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setFilterMyTasks(!filterMyTasks)}
@@ -276,7 +280,7 @@ export default function BoardPage() {
             </strong>{' '}
             <span className="opacity-90">
               {isManager
-                ? 'The Kanban board is view-only. You cannot move cards or edit issues. Manage project team & assign developers via "Manage Team".'
+                ? 'You can view project issues here. Moving cards and editing issues are disabled for Project Managers.'
                 : isTester
                 ? 'Review issues submitted to In Review, then move verified issues from In Review to Resolved.'
                 : isDeveloper

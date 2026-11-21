@@ -132,6 +132,7 @@ class AnalyticsController extends Controller
 
         // 4. Live Activity Stream
         $activityLogs = ActivityLog::with(['user:id,name,role', 'issue:id,title,status'])
+            ->whereHas('issue', fn ($query) => $query->where('project_id', $projectId))
             ->latest()
             ->take(8)
             ->get()

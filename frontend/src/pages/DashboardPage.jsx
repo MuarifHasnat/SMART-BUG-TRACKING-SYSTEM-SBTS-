@@ -39,7 +39,7 @@ const STATUS_PILL = {
 };
 
 export default function DashboardPage() {
-  const { activeProjectId, activeProject } = useProject();
+  const { activeProjectId, activeProject, projects } = useProject();
   const { user } = useAuth();
   const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
   const canViewTeamAccounts = ['ADMIN', 'PROJECT_MANAGER'].includes(role);
@@ -105,6 +105,18 @@ export default function DashboardPage() {
         subtitle={`Sprint metrics, workload distribution & real-time activity stream for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2 flex-wrap">
+            {['DEVELOPER', 'QA_TESTER'].includes(role)
+              && projects.some((project) => Number(project.id) === Number(activeProjectId))
+              && activeProject?.repository_url && (
+              <a
+                href={activeProject.repository_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition"
+              >
+                GitHub Repository ↗
+              </a>
+            )}
             <button
               type="button"
               onClick={() => setShowDiagnosticsModal(true)}
