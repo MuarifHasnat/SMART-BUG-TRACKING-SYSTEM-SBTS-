@@ -133,6 +133,10 @@ class AnalyticsController extends Controller
         // 4. Live Activity Stream
         $activityLogs = ActivityLog::with(['user:id,name,role', 'issue:id,title,status'])
             ->whereHas('issue', fn ($query) => $query->where('project_id', $projectId))
+            ->whereHas('user', function ($query) use ($projectId) {
+                $query->whereIn('role', ['DEVELOPER', 'QA_TESTER'])
+                    ->whereHas('projects', fn ($projects) => $projects->where('projects.id', $projectId));
+            })
             ->latest()
             ->take(8)
             ->get()
@@ -154,26 +158,6 @@ class AnalyticsController extends Controller
                     'created_at' => $log->created_at->toIso8601String(),
                 ];
             });
-
-        // If no activity logs yet, construct fallback from recent issues
-        if ($activityLogs->isEmpty()) {
-            $fallbackLogs = [];
-            foreach ($recentIssues->take(4) as $item) {
-                $fallbackLogs[] = [
-                    'id' => $item['id'],
-                    'user_name' => $item['assignee']['name'] ?? 'Team Member',
-                    'initials' => $item['assignee']['initials'] ?? 'TM',
-                    'action' => 'issue.updated',
-                    'details' => "Updated {$item['key']}: {$item['title']}",
-                    'issue_id' => $item['id'],
-                    'issue_key' => $item['key'],
-                    'issue_title' => $item['title'],
-                    'time_ago' => 'Recently',
-                    'created_at' => $item['updated_at'],
-                ];
-            }
-            $activityLogs = collect($fallbackLogs);
-        }
 
         return response()->json([
             'metrics' => [

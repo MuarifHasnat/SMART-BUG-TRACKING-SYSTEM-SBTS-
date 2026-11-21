@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import { IssueTable } from '../components/issues/IssueTable';
@@ -7,7 +6,7 @@ import { api } from '../services/api';
 import { appCache } from '../services/cache';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
-import { IconKanban, IconClock, IconPlus, IconTeam, IconBug } from '../components/common/Icons';
+import { IconKanban, IconClock, IconPlus, IconBug } from '../components/common/Icons';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
 
 export default function ListPage() {
@@ -23,7 +22,6 @@ export default function ListPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const role = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
-  const isManager = role === 'PROJECT_MANAGER';
   const isTester = role === 'QA_TESTER';
   const isAdmin = role === 'ADMIN';
   const testerHasProject = isTester && projects.some((project) => Number(project.id) === Number(activeProjectId));
@@ -129,15 +127,6 @@ export default function ListPage() {
                 <IconPlus className="w-3.5 h-3.5" />
                 <span>Create Issue</span>
               </button>
-            )}
-            {isManager && (
-              <Link
-                to="/team"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
-              >
-                <IconTeam className="w-3.5 h-3.5" />
-                <span>Manage Team</span>
-              </Link>
             )}
           </div>
         }
