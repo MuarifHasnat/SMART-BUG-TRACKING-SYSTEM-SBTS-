@@ -1,17 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DuplicateIssueAlert } from '../ai/DuplicateIssueAlert';
 import { IconClose, IconPaperclip, IconBug } from '../common/Icons';
 
-export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
+export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId, assignees = [], canAssign = false }) => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     priority: 'MEDIUM',
     story_points: 1,
+    assignee_id: '',
   });
   const [file, setFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !canAssign) return;
+    setFormData((current) => ({
+      ...current,
+      assignee_id: assignees.length === 1 ? String(assignees[0].id) : '',
+    }));
+  }, [isOpen, canAssign, assignees]);
 
   if (!isOpen) return null;
 
@@ -56,6 +65,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
       description: '',
       priority: 'MEDIUM',
       story_points: 1,
+      assignee_id: '',
     });
     setFile(null);
     setFilePreview(null);
@@ -150,6 +160,23 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
               ))}
             </div>
           </div>
+
+          {canAssign && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Assigned Developer</label>
+              <select
+                value={formData.assignee_id}
+                onChange={(e) => setFormData({ ...formData, assignee_id: e.target.value })}
+                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+              >
+                <option value="">Unassigned</option>
+                {assignees.map((developer) => (
+                  <option key={developer.id} value={developer.id}>{developer.name}</option>
+                ))}
+              </select>
+              {assignees.length === 0 && <p className="mt-1 text-[11px] text-slate-400">No developers are assigned to this project.</p>}
+            </div>
+          )}
 
           {/* Story Points */}
           <div>

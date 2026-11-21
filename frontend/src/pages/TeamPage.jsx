@@ -44,9 +44,10 @@ export default function TeamPage() {
   const [connectedTeam, setConnectedTeam] = useState([]);
   const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
   const isTester = role === 'QA_TESTER';
+  const canViewProjectTeam = isTester || role === 'DEVELOPER';
 
   useEffect(() => {
-    if (!isTester || !activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId))) {
+    if (!canViewProjectTeam || !activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId))) {
       setConnectedTeam([]);
       return;
     }
@@ -57,7 +58,7 @@ export default function TeamPage() {
     loadConnectedTeam();
     const timer = window.setInterval(loadConnectedTeam, 30_000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [isTester, activeProjectId, projects]);
+  }, [canViewProjectTeam, activeProjectId, projects]);
 
   const cachedTeam = activeProjectId ? appCache.get(`team_${activeProjectId}`) : null;
   const [assignedMembers, setAssignedMembers] = useState(() => cachedTeam?.members || []);
@@ -188,7 +189,7 @@ export default function TeamPage() {
   const qaCount = assignedMembers.filter((m) => m.role === 'QA_TESTER').length;
   const pmCount = assignedMembers.filter((m) => m.role === 'PROJECT_MANAGER').length;
 
-  if (isTester) {
+  if (canViewProjectTeam) {
     return (
       <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-5">
         <WorkspaceHeader title={`${activeProject?.name || 'Assigned Project'} · Team`} subtitle="Project members and connection status" />

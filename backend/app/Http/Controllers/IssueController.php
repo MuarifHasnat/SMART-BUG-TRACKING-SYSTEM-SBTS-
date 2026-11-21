@@ -58,6 +58,18 @@ class IssueController extends Controller
         $validated['assignee_id'] = $assigneeId;
         unset($validated['assignee']);
 
+        if ($assigneeId) {
+            $user = $request->user();
+            $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+            abort_unless($role === 'QA_TESTER', 403, 'Only testers can assign issues.');
+
+            $isAssignedDeveloper = \App\Models\Project::findOrFail($validated['project_id'])->members()
+                ->where('users.id', $assigneeId)
+                ->where('users.role', 'DEVELOPER')
+                ->exists();
+            abort_unless($isAssignedDeveloper, 422, 'Choose a developer assigned to this project.');
+        }
+
         $maxIndex = Issue::where('project_id', $validated['project_id'])
             ->where('status', $validated['status'] ?? 'OPEN')
             ->max('order_index');
@@ -136,6 +148,19 @@ class IssueController extends Controller
         abort_if($validated === [], 422, 'Provide at least one issue field to update.');
 
         $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+
+        if (array_key_exists('assignee_id', $validated)) {
+            abort_unless($role === 'QA_TESTER', 403, 'Only testers can assign issues.');
+
+            if ($validated['assignee_id'] !== null) {
+                $isAssignedDeveloper = $issue->project->members()
+                    ->where('users.id', $validated['assignee_id'])
+                    ->where('users.role', 'DEVELOPER')
+                    ->exists();
+                abort_unless($isAssignedDeveloper, 422, 'Choose a developer assigned to this project.');
+            }
+        }
 
         if (isset($validated['status']) && $validated['status'] !== $issue->status->value) {
             $this->authorizeStatusTransition($request, $issue, $validated['status']);

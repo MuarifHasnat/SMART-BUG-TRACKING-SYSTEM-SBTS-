@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import { useKanban } from '../hooks/useKanban';
+import { api } from '../services/api';
 import { KanbanColumn } from '../components/kanban/KanbanColumn';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
@@ -40,6 +41,7 @@ export default function BoardPage() {
   const [filterMyTasks, setFilterMyTasks] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
+  const [projectDevelopers, setProjectDevelopers] = useState([]);
 
   // ইউজারের রোল নির্ধারণ
   const role = user?.role?.toString() || 'DEVELOPER';
@@ -48,6 +50,16 @@ export default function BoardPage() {
   const isManager = role === 'PROJECT_MANAGER';
   const isAdmin = role === 'ADMIN';
   const isAssignedToActiveProject = projects.some((project) => Number(project.id) === Number(activeProjectId));
+
+  useEffect(() => {
+    if (!activeProjectId) {
+      setProjectDevelopers([]);
+      return;
+    }
+    api(`/projects/${activeProjectId}/assignees`)
+      .then((res) => setProjectDevelopers(res.data || []))
+      .catch(() => setProjectDevelopers([]));
+  }, [activeProjectId]);
 
   // বোর্ডে মোট ইস্যুর সংখ্যা হিসাব
   const totalIssuesCount = useMemo(() => {
@@ -442,6 +454,8 @@ export default function BoardPage() {
             refresh();
           }}
           projectId={activeProjectId}
+          assignees={projectDevelopers}
+          canAssign={isTester}
         />
       )}
 

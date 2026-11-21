@@ -26,6 +26,7 @@ export default function ListPage() {
   const isManager = role === 'PROJECT_MANAGER';
   const isTester = role === 'QA_TESTER';
   const isAdmin = role === 'ADMIN';
+  const canAssignIssues = isTester;
   const testerHasProject = isTester && projects.some((project) => Number(project.id) === Number(activeProjectId));
 
   const loadIssues = useCallback((isBackground = false) => {
@@ -177,7 +178,7 @@ export default function ListPage() {
         <IssueTable
           issues={issues}
           assignees={projectDevelopers}
-          onAssignIssue={handleAssignIssue}
+          onAssignIssue={canAssignIssues ? handleAssignIssue : undefined}
           onSelectIssue={setSelectedIssue}
           onDeleteIssue={async (issueId, title) => {
             if (!window.confirm(`Permanently delete "${title}"? This cannot be undone.`)) return;
@@ -228,6 +229,8 @@ export default function ListPage() {
           onClose={() => setIsModalOpen(false)}
           onCreate={handleCreate}
           projectId={activeProjectId}
+          assignees={projectDevelopers}
+          canAssign={isTester}
         />
       )}
     </div>
