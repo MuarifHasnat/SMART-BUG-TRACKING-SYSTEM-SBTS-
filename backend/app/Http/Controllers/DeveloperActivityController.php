@@ -10,10 +10,6 @@ class DeveloperActivityController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $role = $request->user()?->role;
-        $role = $role instanceof \BackedEnum ? $role->value : $role;
-        abort_unless(in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true), 403, 'Only project managers can view the developer directory.');
-
         $onlineCutoff = now()->subMinutes(15);
         $developers = User::query()
             ->with('projects:id,name,key')

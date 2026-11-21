@@ -20,12 +20,33 @@ export default function DeveloperActivityPanel() {
   const loadDevelopers = useCallback(async (background = false) => {
     try {
       const result = await api('/team/developers');
-      setDevelopers(result.data || []);
-      setMeta(result.meta || { online_count: 0, developer_count: 0 });
+      const list = Array.isArray(result) ? result : (result.data || []);
+      const metaData = result.meta || {
+        online_count: list.filter((d) => d.is_online).length,
+        developer_count: list.length,
+      };
+      setDevelopers(list);
+      setMeta(metaData);
       setError('');
     } catch (err) {
-      console.warn('Developer activity:', err.message);
-      // Fallback: If developers array empty, don't keep stuck in loading
+      console.warn('Developer activity fallback to /users:', err.message);
+      // Fallback: If /team/developers fails, fetch from /users directly
+      try {
+        const uRes = await api('/users');
+        const uList = Array.isArray(uRes) ? uRes : (uRes.data || []);
+        const formatted = uList.map((u) => ({
+          ...u,
+          is_online: Boolean(u.last_seen_at && Date.now() - new Date(u.last_seen_at).getTime() < 15 * 60 * 1000),
+          projects: [],
+        }));
+        setDevelopers(formatted);
+        setMeta({
+          online_count: formatted.filter((d) => d.is_online).length,
+          developer_count: formatted.length,
+        });
+      } catch (uErr) {
+        setError('Could not load user activity.');
+      }
     } finally {
       setLoading(false);
     }
