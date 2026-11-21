@@ -38,7 +38,7 @@ const ROLE_BADGE = {
 
 export default function AppLayout({ children }) {
   const { user, logout } = useAuth();
-  const { projects, setActiveProjectId } = useProject();
+  const { projects, activeProject, setActiveProjectId } = useProject();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -122,6 +122,14 @@ export default function AppLayout({ children }) {
               <span>Assigned Projects</span>
               <span aria-hidden="true">{assignedProjectsOpen ? '▴' : '▾'}</span>
             </button>
+            {activeProject && (
+              <div className="mt-2 rounded-lg border border-indigo-100 bg-white px-2.5 py-2">
+                <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Selected project</p>
+                <p className="mt-0.5 truncate text-xs font-bold text-indigo-700" title={`${activeProject.key || ''} · ${activeProject.name || ''}`}>
+                  {activeProject.key ? `${activeProject.key} · ` : ''}{activeProject.name}
+                </p>
+              </div>
+            )}
             {assignedProjectsOpen && (
               <div id="assigned-projects-menu" className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                 <label className="relative mb-2 block">
