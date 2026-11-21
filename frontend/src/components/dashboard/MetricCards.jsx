@@ -96,10 +96,10 @@ export default function MetricCards({ metrics = {} }) {
         return (
           <div
             key={idx}
-            className="group relative bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
+            className="group relative bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col justify-between"
           >
             {/* Top row: Label & Icon */}
-            <div className="flex items-center justify-between gap-1.5 mb-2.5">
+            <div className="flex items-center justify-between gap-1.5 mb-2">
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
                 {c.label}
               </span>
@@ -108,8 +108,8 @@ export default function MetricCards({ metrics = {} }) {
               </div>
             </div>
 
-            {/* Metric Value */}
-            <div className="text-xl font-black text-slate-900 tracking-tight leading-none mb-1.5">
+            {/* Metric Value - Heroically Centered */}
+            <div className="text-2xl font-black text-slate-900 tracking-tight leading-none my-3 text-center group-hover:text-indigo-600 transition-colors">
               {c.value}
             </div>
 

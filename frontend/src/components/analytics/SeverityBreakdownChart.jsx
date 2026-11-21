@@ -81,47 +81,47 @@ export default function SeverityBreakdownChart({ breakdown = {}, total = 0, clas
 
       {/* Legend / Metrics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-2.5 rounded-xl bg-rose-50/50 border border-rose-100">
+        <div className="p-3 rounded-xl bg-rose-50/50 border border-rose-100 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">Critical</span>
             <IconAlertTriangle className="w-3 h-3 text-rose-500" />
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-base font-bold text-rose-900 font-mono">{critical}</span>
-            <span className="text-[11px] font-medium text-rose-600">({criticalPct}%)</span>
+          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+            <span className="text-xl font-black text-rose-900 font-mono">{critical}</span>
+            <span className="text-xs font-semibold text-rose-600">({criticalPct}%)</span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-amber-50/50 border border-amber-100">
+        <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-100 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">High</span>
             <div className="w-2 h-2 rounded-full bg-amber-500" />
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-base font-bold text-amber-900 font-mono">{high}</span>
-            <span className="text-[11px] font-medium text-amber-600">({highPct}%)</span>
+          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+            <span className="text-xl font-black text-amber-900 font-mono">{high}</span>
+            <span className="text-xs font-semibold text-amber-600">({highPct}%)</span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100">
+        <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Medium</span>
             <div className="w-2 h-2 rounded-full bg-indigo-500" />
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-base font-bold text-indigo-900 font-mono">{medium}</span>
-            <span className="text-[11px] font-medium text-indigo-600">({mediumPct}%)</span>
+          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+            <span className="text-xl font-black text-indigo-900 font-mono">{medium}</span>
+            <span className="text-xs font-semibold text-indigo-600">({mediumPct}%)</span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Low</span>
             <div className="w-2 h-2 rounded-full bg-slate-400" />
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-base font-bold text-slate-800 font-mono">{low}</span>
-            <span className="text-[11px] font-medium text-slate-500">({lowPct}%)</span>
+          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+            <span className="text-xl font-black text-slate-800 font-mono">{low}</span>
+            <span className="text-xs font-semibold text-slate-500">({lowPct}%)</span>
           </div>
         </div>
       </div>
