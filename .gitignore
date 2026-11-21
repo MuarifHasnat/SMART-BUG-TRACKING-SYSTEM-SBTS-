@@ -49,5 +49,10 @@ backend/database/*.sqlite-journal
 # Audit / Temporary Review Files
 develop_code_review.md
 
+# Project Documentation & Artifacts (Local only, not pushed to GitHub)
+Project Documents/
+*.pdf
+*.docx
+
 __pycache__/
 *.pyc
