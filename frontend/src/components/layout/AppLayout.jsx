@@ -44,6 +44,7 @@ export default function AppLayout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assignedProjectsOpen, setAssignedProjectsOpen] = useState(false);
+  const [projectSearch, setProjectSearch] = useState('');
 
   const handleLogout = async () => {
     try {
@@ -68,6 +69,9 @@ export default function AppLayout({ children }) {
   const initials = typeof user?.name === 'string' && user.name.trim()
     ? user.name.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
+  const filteredProjects = projects.filter((project) =>
+    `${project.key || ''} ${project.name || ''}`.toLowerCase().includes(projectSearch.trim().toLowerCase())
+  );
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-50 font-sans">
@@ -112,21 +116,35 @@ export default function AppLayout({ children }) {
         </div>
 
         {/* Project Context Box */}
-        {role === 'QA_TESTER' && !sidebarCollapsed && (
-          <div className="mx-3 my-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <button type="button" onClick={() => setAssignedProjectsOpen((open) => !open)} className="flex w-full items-center justify-between text-left text-[10px] font-bold uppercase tracking-wider text-slate-500" aria-expanded={assignedProjectsOpen}>
+        {['QA_TESTER', 'DEVELOPER', 'PROJECT_MANAGER'].includes(role) && !sidebarCollapsed && (
+          <div className="relative z-40 mx-3 my-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <button type="button" onClick={() => setAssignedProjectsOpen((open) => !open)} className="flex w-full items-center justify-between text-left text-[10px] font-bold uppercase tracking-wider text-slate-500" aria-expanded={assignedProjectsOpen} aria-controls="assigned-projects-menu">
               <span>Assigned Projects</span>
               <span aria-hidden="true">{assignedProjectsOpen ? '▴' : '▾'}</span>
             </button>
-            {assignedProjectsOpen && (projects.length ? (
-              <div className="mt-2">
-                {projects.map((project) => (
-                  <button key={project.id} type="button" onClick={() => { setActiveProjectId(project.id); setMobileMenuOpen(false); }} className="mb-1 block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700" title={project.name}>
-                    {project.key} · {project.name}
-                  </button>
-                ))}
+            {assignedProjectsOpen && (
+              <div id="assigned-projects-menu" className="absolute left-0 right-0 top-[calc(100%+0.4rem)] z-50 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                <label className="relative mb-2 block">
+                  <IconSearch className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="search"
+                    value={projectSearch}
+                    onChange={(event) => setProjectSearch(event.target.value)}
+                    placeholder="Search projects…"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/10"
+                  />
+                </label>
+                <div className="max-h-56 overflow-y-auto">
+                  {filteredProjects.length ? filteredProjects.map((project) => (
+                    <button key={project.id} type="button" onClick={() => { setActiveProjectId(project.id); setMobileMenuOpen(false); setAssignedProjectsOpen(false); }} className="mb-1 block w-full truncate rounded-lg px-2 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 last:mb-0" title={project.name}>
+                      {project.key} · {project.name}
+                    </button>
+                  )) : (
+                    <p className="px-2 py-3 text-center text-xs text-slate-500">{projects.length ? 'No matching projects' : 'No projects assigned'}</p>
+                  )}
+                </div>
               </div>
-            ) : <p className="mt-2 text-xs text-slate-500">No projects assigned</p>)}
+            )}
           </div>
         )}
 

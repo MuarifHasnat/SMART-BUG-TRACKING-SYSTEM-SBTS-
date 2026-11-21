@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
@@ -16,7 +17,7 @@ class ProjectController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Project::withCount(['issues', 'members'])->latest();
-        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
+        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'], true)) {
             $query->whereHas('members', fn ($members) => $members->where('users.id', $request->user()->id));
         }
         $projects = $query->get();
@@ -60,7 +61,11 @@ class ProjectController extends Controller
         $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get();
         $memberIds = $members->pluck('id')->toArray();
 
-        $allUsers = User::select('id', 'name', 'email', 'role')->orderBy('name')->get();
+        $allUsers = User::query()
+            ->whereIn('role', ['DEVELOPER', 'QA_TESTER'])
+            ->select('id', 'name', 'email', 'role')
+            ->orderBy('name')
+            ->get();
         $availableUsers = $allUsers->map(function ($u) use ($memberIds) {
             $roleVal = $u->role instanceof \BackedEnum ? $u->role->value : $u->role;
             return [
@@ -123,13 +128,20 @@ class ProjectController extends Controller
         $this->authorizeTeamManagement($request);
 
         $validated = $request->validate([
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['DEVELOPER', 'QA_TESTER'])),
+            ],
             'existing_user_ids' => ['nullable', 'array'],
-            'existing_user_ids.*' => ['integer', 'exists:users,id'],
+            'existing_user_ids.*' => [
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('role', ['DEVELOPER', 'QA_TESTER'])),
+            ],
             'new_members' => ['nullable', 'array'],
             'new_members.*.name' => ['required', 'string', 'max:255'],
             'new_members.*.email' => ['required', 'email', 'max:255'],
-            'new_members.*.role' => ['required', 'in:DEVELOPER,QA_TESTER,PROJECT_MANAGER'],
+            'new_members.*.role' => ['required', 'in:DEVELOPER,QA_TESTER'],
             'new_members.*.password' => ['nullable', 'string', 'min:6'],
         ]);
 

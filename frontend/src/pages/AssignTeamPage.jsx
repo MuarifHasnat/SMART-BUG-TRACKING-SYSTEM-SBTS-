@@ -113,7 +113,7 @@ export default function AssignTeamPage() {
     localStorage.setItem('active_project_id', projectId);
     if (setActiveProjectId) setActiveProjectId(Number(projectId));
     if (refreshProjects) refreshProjects();
-    navigate(`/board?project_id=${projectId}`);
+    navigate(`/dashboard?project_id=${projectId}`);
   };
 
   const handleAssignSubmit = async (e) => {
@@ -158,7 +158,7 @@ export default function AssignTeamPage() {
       if (setActiveProjectId) setActiveProjectId(Number(projectId));
       if (refreshProjects) await refreshProjects();
 
-      navigate(`/board?project_id=${projectId}`);
+      navigate(`/dashboard?project_id=${projectId}`);
     } catch (err) {
       setError(err.message || 'Failed to assign developers to project.');
     } finally {
@@ -177,7 +177,7 @@ export default function AssignTeamPage() {
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition cursor-pointer"
           >
             <IconArrowLeft className="w-4 h-4" />
-            <span>Skip to Board</span>
+            <span>Skip to Dashboard</span>
           </button>
         </div>
 

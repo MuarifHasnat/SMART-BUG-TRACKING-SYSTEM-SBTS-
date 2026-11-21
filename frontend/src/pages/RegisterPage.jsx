@@ -78,7 +78,7 @@ export default function RegisterPage() {
         localStorage.setItem('auth_user', JSON.stringify(data.user));
       }
 
-      const destination = formData.role === 'PROJECT_MANAGER' ? '/onboarding/project' : '/board';
+      const destination = formData.role === 'PROJECT_MANAGER' ? '/onboarding/project' : '/dashboard';
       navigate(destination);
     } catch (err) {
       setError(err.message);

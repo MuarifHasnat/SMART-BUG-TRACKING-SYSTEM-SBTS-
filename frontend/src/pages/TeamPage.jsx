@@ -64,6 +64,7 @@ export default function TeamPage() {
   const [assignedMembers, setAssignedMembers] = useState(() => cachedTeam?.members || []);
   const [availableUsers, setAvailableUsers] = useState(() => cachedTeam?.available_users || []);
   const [loading, setLoading] = useState(!cachedTeam);
+  const [teamLoadError, setTeamLoadError] = useState('');
   const [assigningId, setAssigningId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,6 +92,7 @@ export default function TeamPage() {
     if (!isBackground && !currentCached) {
       setLoading(true);
     }
+    setTeamLoadError('');
     try {
       const res = await api(`/projects/${activeProjectId}/members`);
       const members = res.members || res.data?.members || [];
@@ -100,6 +102,7 @@ export default function TeamPage() {
       appCache.set(`team_${activeProjectId}`, { members, available_users: available });
     } catch (err) {
       console.error('Failed to load project team:', err);
+      setTeamLoadError(err.message || 'Could not load registered team accounts.');
     } finally {
       setLoading(false);
     }
@@ -460,7 +463,7 @@ export default function TeamPage() {
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
-              <span>Available Workspace Developers (Click to Assign)</span>
+              <span>Registered Developers & QA Testers (Click to Assign)</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Click on any developer card or the "+ Add" button to assign them to <strong>{activeProject?.name || 'this project'}</strong> instantly
@@ -495,7 +498,7 @@ export default function TeamPage() {
           <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search developers by name or work email…"
+            placeholder="Search developers or testers by name or work email…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-8 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50/60 transition"
@@ -513,9 +516,15 @@ export default function TeamPage() {
 
         {/* Developer Grid (Click to Add) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
-          {filteredAvailableUsers.length === 0 ? (
+          {teamLoadError ? (
+            <div className="col-span-full py-8 text-center text-xs text-rose-600 border border-dashed border-rose-200 rounded-xl">
+              Could not load registered accounts: {teamLoadError}
+            </div>
+          ) : filteredAvailableUsers.length === 0 ? (
             <div className="col-span-full py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
-              No matching developers found.
+              {availableUsers.length === 0
+                ? 'No registered developer or QA tester accounts found in this workspace yet.'
+                : 'No accounts match this search or role filter.'}
             </div>
           ) : (
             filteredAvailableUsers.map((dev) => {
