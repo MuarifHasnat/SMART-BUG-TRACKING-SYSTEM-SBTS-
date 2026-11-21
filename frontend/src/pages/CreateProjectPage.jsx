@@ -92,7 +92,11 @@ export default function CreateProjectPage() {
       setRepositoryUrl(result.repository_url || repositoryUrl.trim());
       setRepositoryScan({ state: 'valid', valid: true, message: `${result.repository_name || 'Repository'} is valid and public.` });
     } catch (err) {
-      setRepositoryScan({ state: 'invalid', valid: false, message: err.message || 'Could not verify this GitHub repository.' });
+      const message = err.message || 'Could not verify this GitHub repository.';
+      setRepositoryScan({ state: 'invalid', valid: false, message });
+      if (err.status === 422 && /private|not found/i.test(message)) {
+        window.alert(message);
+      }
     } finally {
       setCheckingRepository(false);
     }

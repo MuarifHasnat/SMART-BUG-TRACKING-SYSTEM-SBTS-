@@ -22,6 +22,7 @@ export default function ListPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const role = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
+  const isManager = role === 'PROJECT_MANAGER';
   const isTester = role === 'QA_TESTER';
   const isAdmin = role === 'ADMIN';
   const testerHasProject = isTester && projects.some((project) => Number(project.id) === Number(activeProjectId));

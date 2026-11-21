@@ -344,7 +344,7 @@ class ProjectController extends Controller
             return [
                 'valid' => false,
                 'message' => $notFound
-                    ? 'GitHub repository was not found or is private. Use a public repository URL.'
+                    ? 'Repository is private or was not found. Only public GitHub repositories can be linked.'
                     : 'GitHub could not verify this repository right now. Please try again.',
                 'http_status' => $notFound ? 422 : 503,
             ];
