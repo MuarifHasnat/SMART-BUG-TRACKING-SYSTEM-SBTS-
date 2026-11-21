@@ -80,9 +80,6 @@ class MemoryCache {
     } catch (e) {}
     this.notify(key, null);
   }
-    this.store.delete(key);
-    this.notify(key, null);
-  }
 
   /**
    * Invalidate all keys matching a prefix or pattern.
