@@ -13,77 +13,56 @@ export default function MetricCards({ metrics = {} }) {
     {
       label: 'Total Issues',
       value: metrics.total ?? 0,
-      subtext: 'Active sprint scope',
-      badge: 'All Items',
-      accentColor: 'indigo',
+      badge: 'All Scope',
       icon: IconBug,
-      cardBg: 'bg-white',
       badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-100',
       iconClass: 'bg-indigo-50 text-indigo-600',
     },
     {
       label: 'Open',
       value: metrics.open ?? 0,
-      subtext: 'Awaiting triage',
-      badge: 'Backlog',
-      accentColor: 'sky',
+      badge: 'Awaiting Triage',
       icon: IconKanban,
-      cardBg: 'bg-white',
       badgeClass: 'bg-sky-50 text-sky-700 border-sky-100',
       iconClass: 'bg-sky-50 text-sky-600',
     },
     {
       label: 'In Progress',
       value: metrics.in_progress ?? 0,
-      subtext: 'Active engineering',
-      badge: 'Active Work',
-      accentColor: 'amber',
+      badge: 'In Development',
       icon: IconClock,
-      cardBg: 'bg-white',
       badgeClass: 'bg-amber-50 text-amber-700 border-amber-100',
       iconClass: 'bg-amber-50 text-amber-600',
     },
     {
       label: 'In Review',
       value: metrics.in_review ?? 0,
-      subtext: 'Code & QA review',
-      badge: 'Verification',
-      accentColor: 'purple',
+      badge: 'QA Review',
       icon: IconSparkles,
-      cardBg: 'bg-white',
       badgeClass: 'bg-purple-50 text-purple-700 border-purple-100',
       iconClass: 'bg-purple-50 text-purple-600',
     },
     {
       label: 'Resolved',
       value: metrics.resolved ?? 0,
-      subtext: 'Closed & verified',
       badge: 'Completed',
-      accentColor: 'emerald',
       icon: IconCheckCircle,
-      cardBg: 'bg-white',
       badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-100',
       iconClass: 'bg-emerald-50 text-emerald-600',
     },
     {
-      label: 'Critical Priority',
+      label: 'Critical',
       value: metrics.critical ?? 0,
-      subtext: 'Immediate action',
-      badge: 'Urgent',
-      accentColor: 'rose',
+      badge: 'Urgent Action',
       icon: IconAlertTriangle,
-      cardBg: 'bg-white',
       badgeClass: 'bg-rose-50 text-rose-700 border-rose-100',
       iconClass: 'bg-rose-50 text-rose-600',
     },
     {
       label: 'Avg MTTR',
       value: metrics.mttr_hours !== undefined ? `${metrics.mttr_hours}h` : '0h',
-      subtext: 'Mean resolution time',
       badge: 'Agile Speed',
-      accentColor: 'teal',
       icon: IconClock,
-      cardBg: 'bg-white',
       badgeClass: 'bg-teal-50 text-teal-700 border-teal-100',
       iconClass: 'bg-teal-50 text-teal-600',
     },
@@ -99,24 +78,23 @@ export default function MetricCards({ metrics = {} }) {
             className="group relative bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col justify-between"
           >
             {/* Top row: Label & Icon */}
-            <div className="flex items-center justify-between gap-1.5 mb-2">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
                 {c.label}
               </span>
               <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${c.iconClass}`}>
-                <Icon className="w-3 h-3" />
+                <Icon className="w-3.5 h-3.5" />
               </div>
             </div>
 
             {/* Metric Value - Heroically Centered */}
-            <div className="text-2xl font-black text-slate-900 tracking-tight leading-none my-3 text-center group-hover:text-indigo-600 transition-colors">
+            <div className="text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight leading-none my-2.5 text-center group-hover:text-indigo-600 transition-colors font-mono">
               {c.value}
             </div>
 
-            {/* Subtext and Badge */}
-            <div className="flex items-center justify-between text-[10px] pt-2 border-t border-slate-100">
-              <span className="text-slate-400 truncate">{c.subtext}</span>
-              <span className={`px-1 py-0.5 rounded text-[9px] font-bold border ${c.badgeClass}`}>
+            {/* Bottom: Centered Status Badge with NO truncation */}
+            <div className="pt-2 border-t border-slate-100 text-center">
+              <span className={`inline-block w-full py-0.5 px-1 rounded-md text-[10px] font-bold border text-center ${c.badgeClass}`}>
                 {c.badge}
               </span>
             </div>

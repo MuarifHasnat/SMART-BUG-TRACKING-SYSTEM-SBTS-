@@ -81,45 +81,45 @@ export default function SeverityBreakdownChart({ breakdown = {}, total = 0, clas
 
       {/* Legend / Metrics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3 rounded-xl bg-rose-50/50 border border-rose-100 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700">Critical</span>
-            <IconAlertTriangle className="w-3 h-3 text-rose-500" />
+        <div className="p-3 rounded-xl bg-rose-50/50 border border-rose-100 flex flex-col items-center justify-between text-center">
+          <div className="flex items-center justify-center gap-1.5 text-rose-700">
+            <IconAlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Critical</span>
           </div>
-          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+          <div className="my-1.5 flex items-baseline justify-center gap-1.5 text-center">
             <span className="text-xl font-black text-rose-900 font-mono">{critical}</span>
             <span className="text-xs font-semibold text-rose-600">({criticalPct}%)</span>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-100 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">High</span>
+        <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-100 flex flex-col items-center justify-between text-center">
+          <div className="flex items-center justify-center gap-1.5 text-amber-700">
             <div className="w-2 h-2 rounded-full bg-amber-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">High</span>
           </div>
-          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+          <div className="my-1.5 flex items-baseline justify-center gap-1.5 text-center">
             <span className="text-xl font-black text-amber-900 font-mono">{high}</span>
             <span className="text-xs font-semibold text-amber-600">({highPct}%)</span>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Medium</span>
+        <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 flex flex-col items-center justify-between text-center">
+          <div className="flex items-center justify-center gap-1.5 text-indigo-700">
             <div className="w-2 h-2 rounded-full bg-indigo-500" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Medium</span>
           </div>
-          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+          <div className="my-1.5 flex items-baseline justify-center gap-1.5 text-center">
             <span className="text-xl font-black text-indigo-900 font-mono">{medium}</span>
             <span className="text-xs font-semibold text-indigo-600">({mediumPct}%)</span>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Low</span>
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col items-center justify-between text-center">
+          <div className="flex items-center justify-center gap-1.5 text-slate-700">
             <div className="w-2 h-2 rounded-full bg-slate-400" />
+            <span className="text-[11px] font-bold uppercase tracking-wider">Low</span>
           </div>
-          <div className="my-2 flex items-baseline justify-center gap-1.5 text-center">
+          <div className="my-1.5 flex items-baseline justify-center gap-1.5 text-center">
             <span className="text-xl font-black text-slate-800 font-mono">{low}</span>
             <span className="text-xs font-semibold text-slate-500">({lowPct}%)</span>
           </div>
