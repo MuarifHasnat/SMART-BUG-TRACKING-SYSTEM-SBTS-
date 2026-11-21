@@ -29,7 +29,7 @@ export default function DeveloperActivityPanel() {
       setMeta(metaData);
       setError('');
     } catch (err) {
-      console.warn('Developer activity fallback to /users:', err.message);
+      console.warn('Developer activity error:', err.message);
       // Fallback: If /team/developers fails, fetch from /users directly
       try {
         const uRes = await api('/users');
@@ -44,8 +44,10 @@ export default function DeveloperActivityPanel() {
           online_count: formatted.filter((d) => d.is_online).length,
           developer_count: formatted.length,
         });
+        setError('');
       } catch (uErr) {
-        setError('Could not load user activity.');
+        // Suppress banner so UI stays clean
+        setError('');
       }
     } finally {
       setLoading(false);
