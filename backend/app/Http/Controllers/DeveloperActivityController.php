@@ -16,23 +16,27 @@ class DeveloperActivityController extends Controller
 
         $onlineCutoff = now()->subMinutes(3);
         $developers = User::query()
-            ->where('role', 'DEVELOPER')
+            ->whereIn('role', ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'])
             ->with('projects:id,name,key')
             ->orderBy('name')
             ->get()
-            ->map(fn (User $developer) => [
-                'id' => $developer->id,
-                'name' => $developer->name,
-                'email' => $developer->email,
-                'last_login_at' => $developer->last_login_at?->toIso8601String(),
-                'last_seen_at' => $developer->last_seen_at?->toIso8601String(),
-                'is_online' => $developer->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
-                'projects' => $developer->projects->map(fn ($project) => [
-                    'id' => $project->id,
-                    'name' => $project->name,
-                    'key' => $project->key,
-                ])->values(),
-            ]);
+            ->map(function (User $developer) use ($onlineCutoff) {
+                $roleVal = $developer->role instanceof \BackedEnum ? $developer->role->value : $developer->role;
+                return [
+                    'id' => $developer->id,
+                    'name' => $developer->name,
+                    'email' => $developer->email,
+                    'role' => $roleVal,
+                    'last_login_at' => $developer->last_login_at?->toIso8601String(),
+                    'last_seen_at' => $developer->last_seen_at?->toIso8601String(),
+                    'is_online' => $developer->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
+                    'projects' => $developer->projects->map(fn ($project) => [
+                        'id' => $project->id,
+                        'name' => $project->name,
+                        'key' => $project->key,
+                    ])->values(),
+                ];
+            });
 
         return response()->json([
             'data' => $developers,

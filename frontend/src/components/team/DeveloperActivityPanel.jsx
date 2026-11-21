@@ -80,10 +80,8 @@ export default function DeveloperActivityPanel() {
 
         {error && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">{error}</p>}
 
-        {loading ? (
-          <p className="py-8 text-center text-xs text-slate-400">Loading developer activity…</p>
-        ) : filteredDevelopers.length === 0 ? (
-          <p className="py-8 text-center text-xs text-slate-400">{developers.length ? 'No matching developers found.' : 'No developer accounts found yet.'}</p>
+        {filteredDevelopers.length === 0 ? (
+          <p className="py-8 text-center text-xs text-slate-400">{loading ? 'Checking developer status…' : (developers.length ? 'No matching developers found.' : 'No developer accounts found yet.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-xs">
