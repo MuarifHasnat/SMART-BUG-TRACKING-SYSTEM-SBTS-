@@ -69,7 +69,7 @@ export default function SprintPlanningPage() {
   const completedPoints = resolvedIssues.reduce((acc, i) => acc + (Number(i.story_points) || 1), 0);
   const completionPct = totalPoints > 0 ? Math.round((completedPoints / totalPoints) * 100) : 0;
 
-  if (loading) {
+  if (loading && issues.length === 0) {
     return (
       <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
         <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">

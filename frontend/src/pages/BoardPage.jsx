@@ -139,7 +139,7 @@ export default function BoardPage() {
     setFilterMyTasks(false);
   };
 
-  if (loading) {
+  if (loading && totalIssuesCount === 0) {
     return (
       <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
         <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">

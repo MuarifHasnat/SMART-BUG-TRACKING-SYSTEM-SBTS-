@@ -143,7 +143,7 @@ export default function ListPage() {
         }
       />
 
-      {loading ? (
+      {loading && issues.length === 0 ? (
         <div className="p-12 flex flex-col items-center justify-center min-h-[50vh] text-slate-500 font-medium bg-white rounded-2xl border border-slate-200/90 shadow-card">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
             <IconClock className="w-5 h-5" />

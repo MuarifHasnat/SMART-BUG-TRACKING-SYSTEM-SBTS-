@@ -376,7 +376,7 @@ export default function TeamPage() {
           </span>
         </div>
 
-        {loading ? (
+        {loading && assignedMembers.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
             <IconClock className="w-6 h-6 mx-auto text-indigo-600 animate-spin mb-2" />
             <span>Loading project team roster…</span>
