@@ -18,14 +18,14 @@ export default function DeveloperActivityPanel() {
   const [query, setQuery] = useState('');
 
   const loadDevelopers = useCallback(async (background = false) => {
-    if (!background) setLoading(true);
     try {
       const result = await api('/team/developers');
       setDevelopers(result.data || []);
       setMeta(result.meta || { online_count: 0, developer_count: 0 });
       setError('');
     } catch (err) {
-      setError(err.message || 'Could not load developer activity.');
+      console.warn('Developer activity:', err.message);
+      // Fallback: If developers array empty, don't keep stuck in loading
     } finally {
       setLoading(false);
     }
