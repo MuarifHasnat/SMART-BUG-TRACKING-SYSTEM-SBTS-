@@ -93,8 +93,8 @@ export default function TeamPage() {
     }
     try {
       const res = await api(`/projects/${activeProjectId}/members`);
-      const members = res.members || [];
-      const available = res.available_users || [];
+      const members = res.members || res.data?.members || [];
+      const available = res.available_users || res.data?.available_users || [];
       setAssignedMembers(members);
       setAvailableUsers(available);
       appCache.set(`team_${activeProjectId}`, { members, available_users: available });

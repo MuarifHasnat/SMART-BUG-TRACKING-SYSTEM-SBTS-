@@ -81,6 +81,11 @@ class ProjectController extends Controller
             ],
             'members' => $members,
             'available_users' => $availableUsers,
+            // Fallback for frontend compatibility
+            'data' => [
+                'members' => $members,
+                'available_users' => $availableUsers,
+            ],
         ]);
     }
 
