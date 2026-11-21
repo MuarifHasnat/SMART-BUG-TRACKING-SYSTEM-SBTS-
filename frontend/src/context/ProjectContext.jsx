@@ -14,7 +14,7 @@ export function ProjectProvider({ children }) {
   });
   const [activeProjectId, setActiveProjectIdState] = useState(() => {
     const saved = localStorage.getItem('active_project_id');
-    return saved ? Number(saved) : 1;
+    return saved ? Number(saved) : 6;
   });
   const [activeProject, setActiveProject] = useState(() => {
     try {
@@ -83,6 +83,9 @@ export function ProjectProvider({ children }) {
     const found = projects.find((p) => p.id === numId);
     if (found) {
       setActiveProject(found);
+      try {
+        localStorage.setItem('sbts_cached_active_project', JSON.stringify(found));
+      } catch {}
     }
   }, [projects]);
 

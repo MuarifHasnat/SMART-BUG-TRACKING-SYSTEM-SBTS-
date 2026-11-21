@@ -75,6 +75,7 @@ export default function DashboardPage() {
       setLoading(false);
       loadData(true);
     } else {
+      setData(null);
       loadData(false);
     }
   }, [activeProjectId, loadData]);
