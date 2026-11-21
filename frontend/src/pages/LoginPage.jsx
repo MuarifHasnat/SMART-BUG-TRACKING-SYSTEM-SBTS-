@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../services/api';
 import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
-import { SbtsLeftPerspectivePanel, SbtsRightPerspectivePanel } from '../components/auth/SbtsAuthTelemetry';
 
 const IconMail = ({ className = 'w-4 h-4' }) => (
   <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -106,13 +105,9 @@ export default function LoginPage() {
       <div className="absolute -bottom-32 -right-32 w-[480px] h-[480px] bg-violet-500/12 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-400/8 rounded-full blur-3xl pointer-events-none" />
 
-      {/* 3D Perspective Stage: Left Panel + Center Login + Right Panel */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto flex items-center justify-center gap-6 xl:gap-8 2xl:gap-12">
-        {/* Left 3D Perspective Panel: Real Sprint Kanban Board */}
-        <SbtsLeftPerspectivePanel className="hidden lg:block w-[340px] xl:w-[380px] shrink-0" />
-
-        {/* Center Main Login Card */}
-        <div className="relative z-20 backdrop-blur-2xl bg-white/95 rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-8 sm:p-10 animate-fade-in ring-1 ring-slate-900/5 shrink-0">
+      {/* Centered sign-in form without surrounding demo panels */}
+      <div className="relative z-10 w-full max-w-md mx-auto">
+        <div className="relative z-20 backdrop-blur-2xl bg-white/95 rounded-3xl shadow-2xl border border-slate-200/80 w-full p-8 sm:p-10 animate-fade-in ring-1 ring-slate-900/5">
         {/* Back to Home Button */}
         <div className="flex items-center justify-between mb-4">
           <Link
@@ -216,11 +211,8 @@ export default function LoginPage() {
             Create New Account & Choose Role →
           </Link>
         </div>
+        </div>
       </div>
-
-      {/* Right 3D Perspective Panel: Team Roles & Real Activity Log */}
-      <SbtsRightPerspectivePanel className="hidden lg:block w-[340px] xl:w-[380px] shrink-0" />
-    </div>
   </div>
 );
 }

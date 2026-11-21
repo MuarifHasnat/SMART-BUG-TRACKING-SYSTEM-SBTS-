@@ -24,6 +24,9 @@ class AnalyticsController extends Controller
     public function dashboard(Request $request): JsonResponse
     {
         $this->denyDeveloperWorkspaceAccess($request);
+        $role = $request->user()?->role;
+        $role = $role instanceof \BackedEnum ? $role->value : $role;
+        $canViewTeamAccounts = in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true);
         $projectId = $request->query('project_id', 1);
 
         $allIssues = Issue::query()
@@ -82,7 +85,7 @@ class AnalyticsController extends Controller
         ];
 
         // 2. Team Workload Calculation (using in-memory groupBy, eliminates N+1 database queries)
-        $users = User::all(['id', 'name', 'email', 'role']);
+        $users = $canViewTeamAccounts ? User::all(['id', 'name', 'email', 'role']) : collect();
         $issuesByAssignee = $allIssues->groupBy('assignee_id');
         $workload = [];
 
@@ -183,7 +186,7 @@ class AnalyticsController extends Controller
                 'mttr_hours' => $mttrHours,
             ],
             'severity_breakdown' => $severityBreakdown,
-            'workload' => $workload,
+            'workload' => $canViewTeamAccounts ? $workload : [],
             'recent_issues' => $recentIssues,
             'activity_stream' => $activityLogs,
         ]);

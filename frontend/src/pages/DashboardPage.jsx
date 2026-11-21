@@ -11,6 +11,7 @@ import SystemDiagnosticsModal from '../components/devops/SystemDiagnosticsModal'
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import { fetchDashboard } from '../services/analyticsService';
 import { appCache } from '../services/cache';
+import { useAuth } from '../context/AuthContext';
 import {
   IconKanban,
   IconIssues,
@@ -39,6 +40,9 @@ const STATUS_PILL = {
 
 export default function DashboardPage() {
   const { activeProjectId, activeProject } = useProject();
+  const { user } = useAuth();
+  const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
+  const canViewTeamAccounts = ['ADMIN', 'PROJECT_MANAGER'].includes(role);
 
   const cachedData = activeProjectId ? appCache.get(`dashboard_${activeProjectId}`) : null;
   const [data, setData] = useState(() => cachedData || null);
@@ -248,7 +252,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 3. Bottom Section: Team Workload */}
-      <div className="pt-2">
+      {canViewTeamAccounts && <div className="pt-2">
         <div className="flex items-center justify-between mb-3.5">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Sprint Workload Distribution</h3>
@@ -263,7 +267,7 @@ export default function DashboardPage() {
           </Link>
         </div>
         <WorkloadGrid workload={workload} />
-      </div>
+      </div>}
 
       {/* Drawer modal if issue clicked */}
       {selectedIssue && (
