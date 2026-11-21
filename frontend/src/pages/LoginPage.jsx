@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../services/api';
-import { IconBug, IconClock, IconShield, IconUser } from '../components/common/Icons';
+import AuthLayout from '../components/auth/AuthLayout';
 
 const IconMail = ({ className = 'w-4 h-4' }) => (
   <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -96,123 +96,30 @@ export default function LoginPage() {
 
 
   return (
-    <div className="relative min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden select-none">
-      {/* Background Dotted Grid Pattern */}
-      <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-70" />
-
-      {/* Ambient Soft Indigo & Violet Blur Glows */}
-      <div className="absolute -top-32 -left-32 w-[480px] h-[480px] bg-indigo-500/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-[480px] h-[480px] bg-violet-500/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-400/8 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Centered sign-in form without surrounding demo panels */}
-      <div className="relative z-10 w-full max-w-md mx-auto">
-        <div className="relative z-20 backdrop-blur-2xl bg-white/95 rounded-3xl shadow-2xl border border-slate-200/80 w-full p-8 sm:p-10 animate-fade-in ring-1 ring-slate-900/5">
-        {/* Back to Home Button */}
-        <div className="flex items-center justify-between mb-4">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition group"
-          >
-            <span className="group-hover:-translate-x-0.5 transition-transform">&larr;</span>
-            <span>Back to Home</span>
-          </Link>
-        </div>
-
-        {/* Brand Logo & Header */}
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">
-            <IconBug className="w-6 h-6" />
+    <AuthLayout title="Sign in to SBTS" description="Access your project board, assigned issues, and team updates.">
+      {error && <div role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">{error}</div>}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label className="mb-2 block text-xs font-semibold text-slate-800">Email address</label>
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"><IconMail /></span>
+            <input type="email" required autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10" />
           </div>
-          <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
-            Smart Bug Tracking System
-          </span>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-2">
-            Welcome to SBTS
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Enterprise defect management with real-time sync
-          </p>
         </div>
-
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-            {error}
+        <div>
+          <div className="mb-2 flex items-center justify-between"><label className="block text-xs font-semibold text-slate-800">Password</label></div>
+          <div className="relative">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"><IconLock /></span>
+            <input type={showPassword ? 'text' : 'password'} required autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10" />
+            <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 transition hover:text-slate-700">{showPassword ? <IconEyeOff /> : <IconEye />}</button>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Email Address
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <IconMail className="w-4 h-4" />
-              </div>
-              <input
-                type="email"
-                required
-                placeholder="name@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <IconLock className="w-4 h-4" />
-              </div>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer transition-colors"
-                tabIndex={-1}
-              >
-                {showPassword ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-            Remember me
-          </label>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition shadow-card shadow-indigo-600/25 disabled:opacity-50 cursor-pointer"
-          >
-            {loading ? 'Signing in…' : 'Sign in to Workspace'}
-          </button>
-        </form>
-
-        {/* Sign up link */}
-        <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-          <Link
-            to="/register"
-            className="inline-block w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow-card"
-          >
-            Create New Account & Choose Role →
-          </Link>
         </div>
-        </div>
-      </div>
-  </div>
-);
+        <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />Remember me</label>
+        <button type="submit" disabled={loading} className="w-full rounded-xl bg-indigo-700 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-900/15 transition hover:bg-indigo-800 focus:outline-none focus:ring-4 focus:ring-indigo-600/20 disabled:cursor-not-allowed disabled:opacity-60">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+      <p className="mt-7 border-t border-slate-100 pt-6 text-center text-sm text-slate-500">New to SBTS? <Link to="/register" className="font-bold text-indigo-700 hover:text-indigo-900">Create an account</Link></p>
+    </AuthLayout>
+  );
 }
