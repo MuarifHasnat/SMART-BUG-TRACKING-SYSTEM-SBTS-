@@ -3,7 +3,6 @@ import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import CommentStream from './CommentStream';
 import AttachmentUpload from './AttachmentUpload';
-import AiDebugAssistant from '../ai/AiDebugAssistant';
 import {
   IconClose,
   IconEdit,
@@ -204,10 +203,7 @@ export default function IssueDetailsDrawer({ issue, onClose, onUpdated, onDelete
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,7fr)_minmax(280px,3fr)]">
           {/* Main Column */}
           <div className="space-y-6 px-6 py-6 overflow-y-auto">
-            {/* 1. AI Debug Assistant */}
-            <AiDebugAssistant issue={issue} />
-
-            {/* 2. Description */}
+            {/* Description */}
             <section className="space-y-2.5 bg-slate-50/50 p-4 rounded-2xl border border-slate-200/80">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold tracking-[.1em] text-slate-500 uppercase">
