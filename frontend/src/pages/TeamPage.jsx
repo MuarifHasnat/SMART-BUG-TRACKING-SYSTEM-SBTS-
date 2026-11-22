@@ -42,6 +42,8 @@ export default function TeamPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject, projects, setActiveProjectId, refreshProjects } = useProject();
   const [connectedTeam, setConnectedTeam] = useState([]);
+  const [connectedTeamLoading, setConnectedTeamLoading] = useState(false);
+  const [connectedTeamError, setConnectedTeamError] = useState('');
   const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
   const isTester = role === 'QA_TESTER';
   const canViewProjectTeam = isTester || role === 'DEVELOPER';
@@ -49,16 +51,43 @@ export default function TeamPage() {
   useEffect(() => {
     if (!canViewProjectTeam || !activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId))) {
       setConnectedTeam([]);
+      setConnectedTeamLoading(false);
+      setConnectedTeamError('');
       return;
     }
     let active = true;
-    const loadConnectedTeam = () => api(`/projects/${activeProjectId}/connected-team`)
-      .then((result) => { if (active) setConnectedTeam(result.data || []); })
-      .catch(() => { if (active) setConnectedTeam([]); });
+    const loadConnectedTeam = async () => {
+      setConnectedTeamLoading(true);
+      setConnectedTeamError('');
+      try {
+        const result = await api(`/projects/${activeProjectId}/connected-team`);
+        if (active) setConnectedTeam(Array.isArray(result.data) ? result.data : []);
+      } catch (error) {
+        if (active) {
+          setConnectedTeam([]);
+          setConnectedTeamError(error.message || 'Could not load project team members.');
+        }
+      } finally {
+        if (active) setConnectedTeamLoading(false);
+      }
+    };
     loadConnectedTeam();
     const timer = window.setInterval(loadConnectedTeam, 30_000);
     return () => { active = false; window.clearInterval(timer); };
   }, [canViewProjectTeam, activeProjectId, projects]);
+
+  const refreshConnectedTeam = () => {
+    if (!activeProjectId) return;
+    setConnectedTeamLoading(true);
+    setConnectedTeamError('');
+    api(`/projects/${activeProjectId}/connected-team`)
+      .then((result) => setConnectedTeam(Array.isArray(result.data) ? result.data : []))
+      .catch((error) => {
+        setConnectedTeam([]);
+        setConnectedTeamError(error.message || 'Could not load project team members.');
+      })
+      .finally(() => setConnectedTeamLoading(false));
+  };
 
   const cachedTeam = activeProjectId ? appCache.get(`team_${activeProjectId}`) : null;
   const [assignedMembers, setAssignedMembers] = useState(() => cachedTeam?.members || []);
@@ -195,6 +224,15 @@ export default function TeamPage() {
         <WorkspaceHeader title={`${activeProject?.name || 'Assigned Project'} · Team`} subtitle="Project members and connection status" />
         {!activeProjectId || !projects.some((project) => Number(project.id) === Number(activeProjectId)) ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No assigned project selected.</div>
+        ) : connectedTeamLoading && !connectedTeam.length ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            <span className="inline-flex items-center gap-2"><IconClock className="h-4 w-4 animate-spin text-indigo-500" />Loading project team…</span>
+          </div>
+        ) : connectedTeamError ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-700">
+            <p>{connectedTeamError}</p>
+            <button type="button" onClick={refreshConnectedTeam} className="mt-3 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-rose-700 shadow-sm hover:bg-rose-100">Retry</button>
+          </div>
         ) : connectedTeam.length ? (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
             <div className="grid grid-cols-[1fr_auto] gap-4 border-b border-slate-100 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400"><span>Project Member</span><span>Status</span></div>

@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { api } from '../../services/api';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useAuth } from '../../context/AuthContext';
+import { appCache } from '../../services/cache';
 import { IconMessage, IconClock, IconUser, IconTrash } from '../common/Icons';
 
 const initials = (name = '') =>
@@ -32,9 +33,12 @@ const getAvatarGradient = (name = '') => {
 };
 
 export default function CommentStream({ issueId }) {
-  const [comments, setComments] = useState([]);
+  const cacheKey = `comments_${issueId}`;
+  const cachedComments = issueId ? appCache.get(cacheKey) : null;
+  const hasCachedComments = Array.isArray(cachedComments);
+  const [comments, setComments] = useState(() => (hasCachedComments ? cachedComments : []));
   const [body, setBody] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasCachedComments);
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
@@ -44,7 +48,9 @@ export default function CommentStream({ issueId }) {
   const fetchComments = async () => {
     try {
       const result = await api(`/issues/${issueId}/comments`);
-      setComments(result.data || []);
+      const nextComments = result.data || [];
+      setComments(nextComments);
+      appCache.set(cacheKey, nextComments);
       setError('');
     } catch (err) {
       setError(err.message || 'Failed to load comments');
@@ -55,7 +61,14 @@ export default function CommentStream({ issueId }) {
 
   // ব্যাকএন্ড থেকে কমেন্ট লোড করা
   useEffect(() => {
-    setLoading(true);
+    const cached = appCache.get(cacheKey);
+    if (Array.isArray(cached)) {
+      setComments(cached);
+      setLoading(false);
+    } else {
+      setComments([]);
+      setLoading(true);
+    }
     fetchComments();
   }, [issueId]);
 
@@ -64,9 +77,12 @@ export default function CommentStream({ issueId }) {
     if (!echo || !issueId) return undefined;
     const channel = echo.private(`issue.${issueId}`);
     const receive = ({ comment }) =>
-      setComments((current) =>
-        current.some((item) => item.id === comment.id) ? current : [...current, comment]
-      );
+      setComments((current) => {
+        if (current.some((item) => item.id === comment.id)) return current;
+        const next = [...current, comment];
+        appCache.set(`comments_${issueId}`, next);
+        return next;
+      });
     channel.listen('.comment.created', receive);
     return () => {
       channel.stopListening('.comment.created', receive);
@@ -97,7 +113,11 @@ export default function CommentStream({ issueId }) {
     };
 
     // UI-তে সাথে সাথে কমেন্টটি রেন্ডার করা
-    setComments((prev) => [...prev, optimisticComment]);
+      setComments((prev) => {
+        const next = [...prev, optimisticComment];
+        appCache.set(cacheKey, next);
+        return next;
+      });
     setBody('');
 
     try {
@@ -107,12 +127,18 @@ export default function CommentStream({ issueId }) {
       });
 
       const serverComment = result.data;
-      setComments((prev) =>
-        prev.map((item) => (item.id === tempId ? (serverComment || item) : item))
-      );
+      setComments((prev) => {
+        const next = prev.map((item) => (item.id === tempId ? (serverComment || item) : item));
+        appCache.set(cacheKey, next);
+        return next;
+      });
     } catch (err) {
       // ব্যর্থ হলে টেম্পরারি কমেন্ট সরিয়ে আগের টেক্সট ফিরিয়ে আনা
-      setComments((prev) => prev.filter((item) => item.id !== tempId));
+      setComments((prev) => {
+        const next = prev.filter((item) => item.id !== tempId);
+        appCache.set(cacheKey, next);
+        return next;
+      });
       setBody(trimmed);
       setError(err.message || 'Could not post comment. Please try again.');
     } finally {
@@ -126,7 +152,11 @@ export default function CommentStream({ issueId }) {
     setDeletingId(commentId);
     try {
       await api(`/issues/${issueId}/comments/${commentId}`, { method: 'DELETE' });
-      setComments((current) => current.filter((item) => item.id !== commentId));
+      setComments((current) => {
+        const next = current.filter((item) => item.id !== commentId);
+        appCache.set(cacheKey, next);
+        return next;
+      });
     } catch (err) {
       alert(`Could not delete comment: ${err.message}`);
     } finally {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, API_BASE_URL } from '../../services/api';
+import { appCache } from '../../services/cache';
 import { IconPaperclip, IconTrash, IconClose, IconDownload, IconClock } from '../common/Icons';
 
 const formatSize = (bytes = 0) =>
@@ -25,8 +26,11 @@ const isImageFile = (file) => {
 
 export default function AttachmentUpload({ issueId }) {
   const inputRef = useRef(null);
-  const [files, setFiles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `attachments_${issueId}`;
+  const cachedFiles = issueId ? appCache.get(cacheKey) : null;
+  const hasCachedFiles = Array.isArray(cachedFiles);
+  const [files, setFiles] = useState(() => (hasCachedFiles ? cachedFiles : []));
+  const [loading, setLoading] = useState(!hasCachedFiles);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState([]);
   const [error, setError] = useState('');
@@ -34,14 +38,33 @@ export default function AttachmentUpload({ issueId }) {
 
   useEffect(() => {
     let active = true;
+    const cached = appCache.get(cacheKey);
+    if (Array.isArray(cached)) {
+      setFiles(cached);
+      setLoading(false);
+    } else {
+      setFiles([]);
+      setLoading(true);
+    }
     api(`/issues/${issueId}/attachments`)
-      .then((result) => active && setFiles(result.data || []))
+      .then((result) => {
+        if (!active) return;
+        const nextFiles = result.data || [];
+        setFiles(nextFiles);
+        appCache.set(cacheKey, nextFiles);
+      })
       .catch((err) => active && setError(err.message))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, [issueId]);
+
+  const updateFiles = (updater) => setFiles((current) => {
+    const next = typeof updater === 'function' ? updater(current) : updater;
+    appCache.set(cacheKey, next);
+    return next;
+  });
 
   async function upload(event) {
     const file = event.target.files?.[0];
@@ -57,7 +80,7 @@ export default function AttachmentUpload({ issueId }) {
       const form = new FormData();
       form.append('file', file);
       const result = await api(`/issues/${issueId}/attachments`, { method: 'POST', body: form });
-      setFiles((current) => [result.data, ...current]);
+      updateFiles((current) => [result.data, ...current]);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -71,7 +94,7 @@ export default function AttachmentUpload({ issueId }) {
     setError('');
     try {
       await api(`/issues/${issueId}/attachments/${file.id}`, { method: 'DELETE' });
-      setFiles((current) => current.filter((item) => item.id !== file.id));
+      updateFiles((current) => current.filter((item) => item.id !== file.id));
     } catch (err) {
       setError(err.message);
     } finally {

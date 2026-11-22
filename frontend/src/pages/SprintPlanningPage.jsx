@@ -13,7 +13,7 @@ export default function SprintPlanningPage() {
   const { activeProjectId, activeProject } = useProject();
 
   const cachedIssues = activeProjectId ? appCache.get(`issues_${activeProjectId}`) : null;
-  const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
+  const hasCached = Array.isArray(cachedIssues);
 
   const [issues, setIssues] = useState(() => (hasCached ? cachedIssues : []));
   const [loading, setLoading] = useState(!hasCached);
@@ -24,7 +24,7 @@ export default function SprintPlanningPage() {
   const loadIssues = useCallback((isBackground = false) => {
     if (!activeProjectId) return;
     const currentCached = appCache.get(`issues_${activeProjectId}`);
-    const hasData = Array.isArray(currentCached) && currentCached.length > 0;
+    const hasData = Array.isArray(currentCached);
 
     if (!isBackground && !hasData) {
       setLoading(true);
@@ -43,7 +43,7 @@ export default function SprintPlanningPage() {
   useEffect(() => {
     if (!activeProjectId) return;
     const cached = appCache.get(`issues_${activeProjectId}`);
-    if (Array.isArray(cached) && cached.length > 0) {
+    if (Array.isArray(cached)) {
       setIssues(cached);
       setLoading(false);
       loadIssues(true);
