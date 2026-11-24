@@ -16,12 +16,21 @@ export default function AppRoutes() {
     ...(member3Routes || []),
   ];
 
-  const fullScreenPaths = ['/login', '/register', '/onboarding/project', '/onboarding/team', '/landing', '/'];
+  const fullScreenPaths = [
+    '/login',
+    '/register',
+    '/onboarding/project',
+    '/create-project',
+    '/projects/new',
+    '/onboarding/team',
+    '/landing',
+    '/',
+  ];
   const fullScreenRoutes = allRoutes.filter((r) => fullScreenPaths.includes(r.path));
   const workspaceRoutes = allRoutes.filter((r) => !fullScreenPaths.includes(r.path));
 
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <ProjectProvider>
           <Routes>

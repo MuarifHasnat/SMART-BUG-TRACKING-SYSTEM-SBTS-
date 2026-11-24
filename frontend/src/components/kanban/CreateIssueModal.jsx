@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { DuplicateIssueAlert } from '../ai/DuplicateIssueAlert';
+import React, { useState, useEffect, useRef } from 'react';
 import { IconClose, IconPaperclip, IconBug, IconUser, IconCheck } from '../common/Icons';
 import { api } from '../../services/api';
 
@@ -11,6 +10,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
     assignee: '',
     assignee_id: null,
     story_points: 1,
+    initial_story_points: 1,
   });
   const [developers, setDevelopers] = useState([]);
   const [file, setFile] = useState(null);
@@ -22,29 +22,30 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
     const pId = projectId || 1;
     api(`/projects/${pId}/members`)
       .then((res) => {
-        const assigned = res.members || [];
-        const available = (res.available_users || []).filter(u => ['DEVELOPER', 'QA_TESTER'].includes(u.role));
-        const list = assigned.length > 0 ? assigned : (available.length > 0 ? available : res.available_users || []);
-        setDevelopers(list);
+        const rawMembers = res.members || res.data?.members || [];
+        // Only developers assigned to this specific project (no managers, no testers, no outside projects)
+        const assignedDevs = rawMembers.filter((u) => {
+          const role = (u.role?.value || u.role || '').toUpperCase();
+          return role === 'DEVELOPER';
+        });
+        setDevelopers(assignedDevs);
 
-        if (list.length > 0 && !formData.assignee_id) {
+        if (assignedDevs.length > 0 && !formData.assignee_id) {
           setFormData((prev) => ({
             ...prev,
-            assignee_id: list[0].id,
-            assignee: list[0].name,
+            assignee_id: assignedDevs[0].id,
+            assignee: assignedDevs[0].name,
+          }));
+        } else if (assignedDevs.length === 0) {
+          setFormData((prev) => ({
+            ...prev,
+            assignee_id: null,
+            assignee: '',
           }));
         }
       })
       .catch(() => {
-        api('/users')
-          .then((r) => {
-            const list = r.data || [];
-            setDevelopers(list);
-            if (list.length > 0 && !formData.assignee_id) {
-              setFormData((prev) => ({ ...prev, assignee_id: list[0].id, assignee: list[0].name }));
-            }
-          })
-          .catch(() => {});
+        setDevelopers([]);
       });
   }, [isOpen, projectId]);
 
@@ -82,6 +83,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
     setSubmitting(true);
     await onCreate({
       ...formData,
+      initial_story_points: formData.story_points,
       project_id: projectId,
       file,
     });
@@ -93,6 +95,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
       assignee: developers[0]?.name || '',
       assignee_id: developers[0]?.id || null,
       story_points: 1,
+      initial_story_points: 1,
     });
     setFile(null);
     setFilePreview(null);
@@ -139,10 +142,6 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
             />
-            {/* AI Duplicate Bug Detection Alert */}
-            <div className="mt-2">
-              <DuplicateIssueAlert title={formData.title} projectId={projectId || 1} />
-            </div>
           </div>
 
           {/* Description */}
@@ -164,6 +163,7 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
               Priority Level
             </label>
+
             <div className="grid grid-cols-4 gap-2">
               {[
                 { id: 'LOW', label: 'Low', dot: 'bg-slate-400', active: 'bg-slate-100 text-slate-800 border-slate-300 ring-2 ring-slate-200' },
@@ -210,12 +210,18 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
                 }}
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-semibold text-slate-800 bg-white"
               >
-                <option value="">Unassigned</option>
-                {developers.map((dev) => (
-                  <option key={dev.id} value={dev.id}>
-                    {dev.name} ({dev.role || 'DEVELOPER'})
-                  </option>
-                ))}
+                {developers.length === 0 ? (
+                  <option value="">No developers assigned to this project</option>
+                ) : (
+                  <>
+                    <option value="">Unassigned</option>
+                    {developers.map((dev) => (
+                      <option key={dev.id} value={dev.id}>
+                        {dev.name} (DEVELOPER)
+                      </option>
+                    ))}
+                  </>
+                )}
               </select>
 
               {/* Quick Clickable Developer Chips */}
@@ -253,17 +259,55 @@ export const CreateIssueModal = ({ isOpen, onClose, onCreate, projectId }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Story Points (Estimate)
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Initial Story Points (QA Estimate)
+                </label>
+                <span className="text-[10px] text-indigo-700 font-bold bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                  Stage 1: QA Estimate
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 mb-2">
+                {[1, 2, 3, 5, 8, 13].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() =>
+                      setFormData({
+                        ...formData,
+                        story_points: val,
+                        initial_story_points: val,
+                      })
+                    }
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition cursor-pointer ${
+                      Number(formData.story_points) === val
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {val} SP
+                  </button>
+                ))}
+              </div>
               <input
                 type="number"
-                min="1"
-                max="21"
+                min="0"
+                max="100"
                 value={formData.story_points}
-                onChange={(e) => setFormData({ ...formData, story_points: Number(e.target.value) || 1 })}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  setFormData({
+                    ...formData,
+                    story_points: val,
+                    initial_story_points: val,
+                  });
+                }}
                 className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                placeholder="Or custom story points…"
               />
+              <p className="text-[10px] text-slate-400 mt-1">
+                Initial testing/complexity weight. Developers can review & revise this during task development.
+              </p>
             </div>
           </div>
 

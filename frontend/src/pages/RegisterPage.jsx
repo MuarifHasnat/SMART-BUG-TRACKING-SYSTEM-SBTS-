@@ -88,126 +88,149 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden select-none">
-      {/* Background Dotted Grid Pattern */}
-      <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px] opacity-70" />
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-white select-none">
+      {/* Left Column: Dark Gradient Branding Panel */}
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 lg:p-16 relative overflow-hidden bg-gradient-to-br from-[#1e144f] via-[#2c1e6d] to-[#432d94]">
+        {/* Ambient Subtle Glows */}
+        <div className="absolute -top-32 -left-32 w-[460px] h-[460px] bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-[460px] h-[460px] bg-violet-600/25 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Ambient Soft Indigo & Violet Blur Glows */}
-      <div className="absolute -top-32 -left-32 w-[480px] h-[480px] bg-indigo-500/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-[480px] h-[480px] bg-violet-500/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-400/8 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Center registration form without surrounding demo panels */}
-      <div className="relative z-10 w-full max-w-lg mx-auto my-6">
-        <div className="relative z-20 backdrop-blur-2xl bg-white/95 rounded-3xl shadow-2xl border border-slate-200/80 w-full p-8 sm:p-10 animate-fade-in ring-1 ring-slate-900/5">
-        {/* Back to Home Button */}
-        <div className="flex items-center justify-between mb-4">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition group"
-          >
-            <span className="group-hover:-translate-x-0.5 transition-transform">&larr;</span>
-            <span>Back to Home</span>
-          </Link>
+        {/* Top: Logo & App Title */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner">
+            <IconBug className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-white tracking-wide">SBTS Pro</div>
+            <div className="text-[10px] font-semibold text-indigo-300 tracking-widest uppercase">
+              BUG TRACKING
+            </div>
+          </div>
         </div>
 
-        {/* Step Indicator & Header */}
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-700 text-white flex items-center justify-center mx-auto shadow-md shadow-indigo-500/20 mb-3">
-            <IconBug className="w-6 h-6" />
-          </div>
-          <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-indigo-600 uppercase tracking-widest mb-1">
-            <span>Step 1 of 3</span>
-            <span>•</span>
-            <span>Create Workspace Profile</span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Create Workspace Account
+        {/* Middle: Brand Tagline & Headline */}
+        <div className="relative z-10 max-w-lg my-auto py-12">
+          <div className="w-10 h-1 bg-white/40 rounded-full mb-6" />
+          <span className="text-[11px] font-bold text-indigo-300 tracking-widest uppercase block mb-3">
+            SMART BUG TRACKING SYSTEM
+          </span>
+          <h1 className="text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight mb-4">
+            Find it. Assign it. Fix it.
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Set up your engineering account with role-based access control (RBAC).
+          <p className="text-sm text-indigo-100/80 leading-relaxed font-normal max-w-md">
+            Keep project issues, developer assignments, and QA verification moving together in one workspace.
           </p>
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-            {error}
-          </div>
-        )}
+        {/* Bottom: Pill Keywords */}
+        <div className="relative z-10 text-[11px] font-mono font-medium tracking-wider text-indigo-300/70 uppercase">
+          PROJECTS &nbsp;/&nbsp; SPRINTS &nbsp;/&nbsp; QUALITY
+        </div>
+      </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Full Name <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <IconUser className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Wasiur Rahman"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full pl-10 pr-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
-              />
+      {/* Right Column: Clean Form Panel */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-10 lg:p-16 bg-white min-h-screen overflow-y-auto">
+        {/* Back to Home Link */}
+        <div className="w-full max-w-md mx-auto mb-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 transition group"
+          >
+            <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
+            <span>Back to home</span>
+          </Link>
+        </div>
+
+        {/* Form Container */}
+        <div className="w-full max-w-md mx-auto my-auto">
+          <div className="mb-6">
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              Create your account
+            </h2>
+            <p className="text-xs text-slate-500 mt-1.5">
+              Access your project board, assigned issues, and team updates.
+            </p>
+          </div>
+
+          {error && (
+            <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              {error}
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Work Email <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <IconMail className="w-4 h-4" />
-              </div>
-              <input
-                type="email"
-                required
-                placeholder="wasi@sbts.local"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full pl-10 pr-3.5 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Select Your Workspace Role (RBAC) <span className="text-rose-500">*</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2 mt-1">
-              {[
-                { id: 'PROJECT_MANAGER', label: 'Project Manager', desc: 'Sprints & Triage', icon: '👔' },
-                { id: 'DEVELOPER', label: 'Software Developer', desc: 'Code & Fixes', icon: '💻' },
-                { id: 'QA_TESTER', label: 'QA Tester', desc: 'Bug Verification', icon: '🧪' },
-              ].map((role) => (
-                <button
-                  key={role.id}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, role: role.id })}
-                  className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
-                    formData.role === role.id
-                      ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-500/20 shadow-xs'
-                      : 'border-slate-200 bg-white hover:bg-slate-50'
-                  }`}
-                >
-                  <span className="text-lg">{role.icon}</span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-800">{role.label}</div>
-                    <div className="text-[10px] text-slate-400">{role.desc}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Full Name */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Password <span className="text-rose-500">*</span>
+                Full name
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <IconUser className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Rakib Ahmed"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full pl-10 pr-3.5 py-2.5 text-xs text-slate-900 bg-[#f4f7ff] border border-indigo-100/80 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:bg-white transition"
+                />
+              </div>
+            </div>
+
+            {/* Work Email */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Email address
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <IconMail className="w-4 h-4" />
+                </div>
+                <input
+                  type="email"
+                  required
+                  placeholder="rakib1122@gmail.com"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="w-full pl-10 pr-3.5 py-2.5 text-xs text-slate-900 bg-[#f4f7ff] border border-indigo-100/80 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:bg-white transition"
+                />
+              </div>
+            </div>
+
+            {/* Role Selection */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Select your role (RBAC)
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'PROJECT_MANAGER', label: 'Project Manager', icon: '👔' },
+                  { id: 'DEVELOPER', label: 'Developer', icon: '💻' },
+                  { id: 'QA_TESTER', label: 'QA Tester', icon: '🧪' },
+                ].map((role) => (
+                  <button
+                    key={role.id}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, role: role.id })}
+                    className={`p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                      formData.role === role.id
+                        ? 'border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-500/20 shadow-xs text-indigo-900 font-bold'
+                        : 'border-slate-200 bg-[#f8faff] hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <span className="text-base">{role.icon}</span>
+                    <span className="text-[11px] font-semibold leading-tight">{role.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -220,7 +243,7 @@ export default function RegisterPage() {
                   placeholder="Min 6 characters"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full pl-10 pr-9 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs text-slate-900 bg-[#f4f7ff] border border-indigo-100/80 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:bg-white transition"
                 />
                 <button
                   type="button"
@@ -233,9 +256,10 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            {/* Confirm Password */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Confirm Password <span className="text-rose-500">*</span>
+                Confirm password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -248,7 +272,7 @@ export default function RegisterPage() {
                   placeholder="Repeat password"
                   value={formData.password_confirmation}
                   onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
-                  className="w-full pl-10 pr-9 py-2.5 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-xs"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs text-slate-900 bg-[#f4f7ff] border border-indigo-100/80 rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 focus:bg-white transition"
                 />
                 <button
                   type="button"
@@ -260,34 +284,38 @@ export default function RegisterPage() {
                 </button>
               </div>
             </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/25 transition cursor-pointer mt-2"
+            >
+              {loading ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <IconClock className="w-3.5 h-3.5 animate-spin" />
+                  <span>Creating Account…</span>
+                </span>
+              ) : formData.role === 'PROJECT_MANAGER' ? (
+                'Continue to Project Setup →'
+              ) : (
+                'Create account'
+              )}
+            </button>
+          </form>
+
+          {/* Already have an account link */}
+          <div className="mt-6 text-center text-xs text-slate-500">
+            Already have an account?{' '}
+            <Link to="/login" className="text-indigo-600 font-bold hover:underline">
+              Sign in
+            </Link>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-card shadow-indigo-600/25 transition cursor-pointer mt-2"
-          >
-            {loading ? (
-              <span className="inline-flex items-center gap-1.5">
-                <IconClock className="w-3.5 h-3.5 animate-spin" />
-                <span>Creating Account…</span>
-              </span>
-            ) : formData.role === 'PROJECT_MANAGER' ? (
-              'Continue to Project Setup →'
-            ) : (
-              'Complete Sign Up & Go to Board →'
-            )}
-          </button>
-        </form>
-
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Already have an account?{' '}
-          <Link to="/login" className="text-indigo-600 font-bold hover:underline">
-            Sign In
-          </Link>
-        </p>
         </div>
+
+        {/* Empty bottom spacer for balance */}
+        <div className="hidden lg:block h-6" />
       </div>
-  </div>
-);
+    </div>
+  );
 }

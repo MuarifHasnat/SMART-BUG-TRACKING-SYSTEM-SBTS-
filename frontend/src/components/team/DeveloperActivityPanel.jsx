@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/api';
+import { appCache } from '../../services/cache';
+import UserAvatar from '../common/UserAvatar';
 
 function formatLastSeen(value) {
   if (!value) return 'No sign-in recorded';
@@ -10,14 +12,42 @@ function formatLastSeen(value) {
   return new Date(value).toLocaleString();
 }
 
+const getPersistedDevelopers = () => {
+  const mem = appCache.get('team_developers');
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem('sbts_team_developers');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed) {
+        appCache.set('team_developers', parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+const setPersistedDevelopers = (data) => {
+  if (!data) return;
+  appCache.set('team_developers', data, 60000);
+  try {
+    localStorage.setItem('sbts_team_developers', JSON.stringify(data));
+  } catch {}
+};
+
 export default function DeveloperActivityPanel() {
-  const [developers, setDevelopers] = useState([]);
-  const [meta, setMeta] = useState({ online_count: 0, developer_count: 0 });
-  const [loading, setLoading] = useState(true);
+  const cached = getPersistedDevelopers();
+  const [developers, setDevelopers] = useState(() => cached?.list || []);
+  const [meta, setMeta] = useState(() => cached?.meta || { online_count: 0, developer_count: 0 });
+  const [loading, setLoading] = useState(() => !cached);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
 
   const loadDevelopers = useCallback(async (background = false) => {
+    if (!background && !getPersistedDevelopers()) {
+      setLoading(true);
+    }
     try {
       const result = await api('/team/developers');
       const list = Array.isArray(result) ? result : (result.data || []);
@@ -27,6 +57,7 @@ export default function DeveloperActivityPanel() {
       };
       setDevelopers(list);
       setMeta(metaData);
+      setPersistedDevelopers({ list, meta: metaData });
       setError('');
     } catch (err) {
       console.warn('Developer activity error:', err.message);
@@ -39,11 +70,13 @@ export default function DeveloperActivityPanel() {
           is_online: Boolean(u.last_seen_at && Date.now() - new Date(u.last_seen_at).getTime() < 15 * 60 * 1000),
           projects: [],
         }));
-        setDevelopers(formatted);
-        setMeta({
+        const metaFallback = {
           online_count: formatted.filter((d) => d.is_online).length,
           developer_count: formatted.length,
-        });
+        };
+        setDevelopers(formatted);
+        setMeta(metaFallback);
+        setPersistedDevelopers({ list: formatted, meta: metaFallback });
         setError('');
       } catch (uErr) {
         // Suppress banner so UI stays clean
@@ -55,7 +88,7 @@ export default function DeveloperActivityPanel() {
   }, []);
 
   useEffect(() => {
-    loadDevelopers();
+    loadDevelopers(Boolean(getPersistedDevelopers()));
     const timer = window.setInterval(() => loadDevelopers(true), 30_000);
     return () => window.clearInterval(timer);
   }, [loadDevelopers]);
@@ -120,8 +153,16 @@ export default function DeveloperActivityPanel() {
                 {filteredDevelopers.map((developer) => (
                   <tr key={developer.id} className="align-top hover:bg-slate-50/70">
                     <td className="px-4 py-4">
-                      <div className="font-bold text-slate-900">{developer.name}</div>
-                      <div className="mt-1 font-mono text-[10px] text-slate-500">{developer.email}</div>
+                      <div className="flex items-center gap-3">
+                        <UserAvatar
+                          user={developer}
+                          className="w-8 h-8 rounded-xl text-xs font-bold shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 truncate">{developer.name}</div>
+                          <div className="mt-0.5 font-mono text-[10px] text-slate-500 truncate">{developer.email}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-4">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${developer.is_online ? 'bg-emerald-50 text-emerald-700' : developer.last_login_at ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'}`}>

@@ -50,10 +50,10 @@ class MemoryCache {
   }
 
   /**
-   * Save data into cache with optional TTL (default: 30 minutes).
+   * Save data into cache with optional TTL (default: 60 seconds for freshness).
    * Persists to both in-memory store and browser localStorage.
    */
-  set(key, data, ttl = 30 * 60 * 1000) {
+  set(key, data, ttl = 60 * 1000) {
     const entry = {
       data,
       timestamp: Date.now(),

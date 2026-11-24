@@ -15,6 +15,7 @@ class Project extends Model
         'name',
         'key',
         'description',
+        'repository_url',
     ];
 
     public function issues(): HasMany

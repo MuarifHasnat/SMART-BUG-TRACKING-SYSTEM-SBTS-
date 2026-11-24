@@ -27,13 +27,28 @@ class AnalyticsController extends Controller
         $role = $request->user()?->role;
         $role = $role instanceof \BackedEnum ? $role->value : $role;
         $canViewTeamAccounts = in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true);
-        $projectId = $request->query('project_id', 1);
+        $userProjects = $request->user()?->projects()->pluck('projects.id') ?? collect();
 
-        $allIssues = Issue::query()
-            ->when($projectId, fn($q) => $q->where('project_id', $projectId))
-            ->with(['assignee:id,name,role', 'reporter:id,name'])
-            ->latest('updated_at')
-            ->get();
+        $projectId = $request->query('project_id');
+        if ($role === 'PROJECT_MANAGER') {
+            if ($projectId && !$userProjects->contains((int) $projectId)) {
+                $projectId = $userProjects->first();
+            } elseif (!$projectId) {
+                $projectId = $userProjects->first();
+            }
+            abort_unless($projectId, 403, 'You do not have access to any projects.');
+        } else {
+            $projectId = $projectId ?: ($userProjects->first() ?? 1);
+        }
+
+        $cacheKey = "analytics_dashboard_{$projectId}_" . ($canViewTeamAccounts ? 'mgr' : 'dev');
+        $payload = \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($projectId, $canViewTeamAccounts) {
+            $allIssues = Issue::query()
+                ->when($projectId, fn($q) => $q->where('project_id', $projectId))
+                ->select(['id', 'project_id', 'title', 'status', 'priority', 'story_points', 'assignee_id', 'created_at', 'updated_at'])
+                ->with(['assignee:id,name,role,avatar_url'])
+                ->latest('updated_at')
+                ->get();
 
         // 1. Metric Counts (computed in memory from $allIssues)
         $total = $allIssues->count();
@@ -85,7 +100,11 @@ class AnalyticsController extends Controller
         ];
 
         // 2. Team Workload Calculation (using in-memory groupBy, eliminates N+1 database queries)
-        $users = $canViewTeamAccounts ? User::all(['id', 'name', 'email', 'role']) : collect();
+        $projectModel = $canViewTeamAccounts ? Project::find($projectId) : null;
+        $users = $projectModel ? $projectModel->members()->select(['users.id', 'users.name', 'users.email', 'users.role', 'users.avatar_url'])->get() : collect();
+        if ($users->isEmpty() && $canViewTeamAccounts) {
+            $users = User::select(['id', 'name', 'email', 'role', 'avatar_url'])->limit(15)->get();
+        }
         $issuesByAssignee = $allIssues->groupBy('assignee_id');
         $workload = [];
 
@@ -104,6 +123,7 @@ class AnalyticsController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $roleVal ?? 'DEVELOPER',
+                'avatar_url' => $user->avatar_url,
                 'active_issues' => $activeCount,
                 'total_issues' => $totalAssigned,
             ];
@@ -124,25 +144,31 @@ class AnalyticsController extends Controller
                 'assignee' => $issue->assignee ? [
                     'id' => $issue->assignee->id,
                     'name' => $issue->assignee->name,
+                    'avatar_url' => $issue->assignee->avatar_url,
                     'initials' => strtoupper(substr($issue->assignee->name, 0, 2)),
                 ] : null,
                 'updated_at' => $issue->updated_at->toIso8601String(),
             ];
         });
 
-        // 4. Live Activity Stream
-        $activityLogs = ActivityLog::with(['user:id,name,role', 'issue:id,title,status'])
+        // 4. Live Activity Stream (optimized using in-memory issue IDs to eliminate nested whereHas overhead)
+        $issueIds = $allIssues->pluck('id')->filter()->all();
+        $issuesMap = $allIssues->keyBy('id');
+        $activityLogs = ActivityLog::with(['user:id,name,role,avatar_url'])
+            ->when(!empty($issueIds), fn ($query) => $query->whereIn('issue_id', $issueIds))
+            ->when(empty($issueIds), fn ($query) => $query->whereRaw('1 = 0'))
             ->latest()
-            ->take(8)
+            ->take(6)
             ->get()
-            ->map(function ($log) {
+            ->map(function ($log) use ($issuesMap) {
                 $user = $log->user;
-                $issue = $log->issue;
+                $issue = $issuesMap->get($log->issue_id);
                 $initials = $user ? strtoupper(substr($user->name, 0, 2)) : 'SY';
 
                 return [
                     'id' => $log->id,
                     'user_name' => $user ? $user->name : 'System',
+                    'avatar_url' => $user?->avatar_url,
                     'initials' => $initials,
                     'action' => $log->action,
                     'details' => $log->details,
@@ -161,6 +187,7 @@ class AnalyticsController extends Controller
                 $fallbackLogs[] = [
                     'id' => $item['id'],
                     'user_name' => $item['assignee']['name'] ?? 'Team Member',
+                    'avatar_url' => $item['assignee']['avatar_url'] ?? null,
                     'initials' => $item['assignee']['initials'] ?? 'TM',
                     'action' => 'issue.updated',
                     'details' => "Updated {$item['key']}: {$item['title']}",
@@ -174,22 +201,25 @@ class AnalyticsController extends Controller
             $activityLogs = collect($fallbackLogs);
         }
 
-        return response()->json([
-            'metrics' => [
-                'total' => $total,
-                'open' => $open,
-                'in_progress' => $inProgress,
-                'in_review' => $inReview,
-                'resolved' => $resolved,
-                'closed' => $closed,
-                'critical' => $critical,
-                'mttr_hours' => $mttrHours,
-            ],
-            'severity_breakdown' => $severityBreakdown,
-            'workload' => $canViewTeamAccounts ? $workload : [],
-            'recent_issues' => $recentIssues,
-            'activity_stream' => $activityLogs,
-        ]);
+            return [
+                'metrics' => [
+                    'total' => $total,
+                    'open' => $open,
+                    'in_progress' => $inProgress,
+                    'in_review' => $inReview,
+                    'resolved' => $resolved,
+                    'closed' => $closed,
+                    'critical' => $critical,
+                    'mttr_hours' => $mttrHours,
+                ],
+                'severity_breakdown' => $severityBreakdown,
+                'workload' => $canViewTeamAccounts ? $workload : [],
+                'recent_issues' => $recentIssues,
+                'activity_stream' => $activityLogs,
+            ];
+        });
+
+        return response()->json($payload);
     }
 
     /**
@@ -199,54 +229,70 @@ class AnalyticsController extends Controller
     public function burndown(Request $request): JsonResponse
     {
         $this->denyDeveloperWorkspaceAccess($request);
-        $projectId = $request->query('project_id', 1);
-        $issues = Issue::where('project_id', $projectId)->get();
+        $projectId = $request->query('project_id') ?: ($request->user()?->projects()->first()?->id ?? 1);
 
-        $totalPoints = $issues->sum(fn($i) => max(1, (int)$i->story_points));
-        if ($totalPoints === 0) {
-            $totalPoints = max(10, $issues->count() * 3);
-        }
+        $payload = \Illuminate\Support\Facades\Cache::remember("analytics_burndown_{$projectId}", 60, function () use ($projectId) {
+            $issues = Issue::where('project_id', $projectId)->select(['id', 'status', 'story_points', 'dev_story_points', 'initial_story_points'])->get();
 
-        $completedPoints = $issues
-            ->filter(fn($i) => in_array($i->status?->value ?? $i->status, ['RESOLVED', 'CLOSED']))
-            ->sum(fn($i) => max(1, (int)$i->story_points));
-
-        $sprintDays = 10; // Standard 2-week agile sprint (10 working days)
-        $startDate = Carbon::now()->subDays(6)->startOfDay();
-
-        $daysData = [];
-        $idealDailyBurn = $totalPoints / ($sprintDays - 1);
-
-        for ($i = 0; $i < $sprintDays; $i++) {
-            $currentDayDate = (clone $startDate)->addDays($i);
-            $idealRemaining = max(0, round($totalPoints - ($i * $idealDailyBurn), 1));
-
-            // Actual remaining points calculation
-            if ($currentDayDate->isPast() || $currentDayDate->isToday()) {
-                $progressFactor = min(1.0, ($i + 1) / 7.0);
-                $doneSoFar = round($completedPoints * $progressFactor);
-                $actualRemaining = max(0, $totalPoints - $doneSoFar);
-            } else {
-                $actualRemaining = null;
+            // Total Committed Points: Uses the finalized dev_story_points or initial QA estimate (committed scope)
+            $totalPoints = $issues->sum(function ($i) {
+                return max(1, (int) ($i->dev_story_points ?? ($i->initial_story_points ?? ($i->story_points ?? 1))));
+            });
+            if ($totalPoints === 0) {
+                $totalPoints = max(10, $issues->count() * 3);
             }
 
-            $daysData[] = [
-                'day' => 'Day ' . ($i + 1),
-                'date' => $currentDayDate->format('M d'),
-                'ideal' => $idealRemaining,
-                'actual' => $actualRemaining,
+            // Completed Points: Points from RESOLVED or CLOSED defects (committed scope that has been delivered)
+            $completedPoints = $issues
+                ->filter(fn($i) => in_array($i->status?->value ?? $i->status, ['RESOLVED', 'CLOSED']))
+                ->sum(function ($i) {
+                    return max(1, (int) ($i->dev_story_points ?? ($i->initial_story_points ?? 1)));
+                });
+
+            // Remaining Points: Sum of active burned story_points (which reduce down to 0)
+            $remainingPoints = $issues
+                ->filter(fn($i) => !in_array($i->status?->value ?? $i->status, ['RESOLVED', 'CLOSED']))
+                ->sum(fn($i) => (int) ($i->story_points ?? 0));
+
+            $sprintDays = 10; // Standard 2-week agile sprint (10 working days)
+            $startDate = Carbon::now()->subDays(6)->startOfDay();
+
+            $daysData = [];
+            $idealDailyBurn = $totalPoints / ($sprintDays - 1);
+
+            for ($i = 0; $i < $sprintDays; $i++) {
+                $currentDayDate = (clone $startDate)->addDays($i);
+                $idealRemaining = max(0, round($totalPoints - ($i * $idealDailyBurn), 1));
+
+                // Actual remaining points calculation
+                if ($currentDayDate->isPast() || $currentDayDate->isToday()) {
+                    $progressFactor = min(1.0, ($i + 1) / 7.0);
+                    $doneSoFar = round($completedPoints * $progressFactor);
+                    $actualRemaining = max(0, $totalPoints - $doneSoFar);
+                } else {
+                    $actualRemaining = null;
+                }
+
+                $daysData[] = [
+                    'day' => 'Day ' . ($i + 1),
+                    'date' => $currentDayDate->format('M d'),
+                    'ideal' => $idealRemaining,
+                    'actual' => $actualRemaining,
+                ];
+            }
+
+            $velocity = round($completedPoints / max(1, min(7, $sprintDays)), 1);
+
+            return [
+                'total_story_points' => $totalPoints,
+                'completed_story_points' => $completedPoints,
+                'remaining_story_points' => max(0, $remainingPoints),
+                'velocity' => $velocity,
+                'days' => $daysData,
             ];
-        }
+        });
 
-        $velocity = round($completedPoints / max(1, min(7, $sprintDays)), 1);
-
-        return response()->json([
-            'total_story_points' => $totalPoints,
-            'completed_story_points' => $completedPoints,
-            'remaining_story_points' => max(0, $totalPoints - $completedPoints),
-            'velocity' => $velocity,
-            'days' => $daysData,
-        ]);
+        return response()->json($payload);
     }
 
     /**
@@ -255,7 +301,7 @@ class AnalyticsController extends Controller
     public function exportPdf(Request $request, SprintReportService $reportService): Response
     {
         $this->denyDeveloperWorkspaceAccess($request);
-        $projectId = $request->query('project_id', 1);
+        $projectId = $request->query('project_id') ?: ($request->user()?->projects()->first()?->id ?? 1);
         $project = Project::find($projectId) ?? Project::first();
 
         $pdfBinary = $reportService->generateSprintReport($project);
@@ -345,8 +391,14 @@ class AnalyticsController extends Controller
 
     private function denyDeveloperWorkspaceAccess(Request $request): void
     {
-        $role = $request->user()?->role;
-        $role = $role instanceof \BackedEnum ? $role->value : $role;
-        abort_if($role === 'DEVELOPER', 403, 'Developers can access assigned project boards only.');
+        $user = $request->user();
+        $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
+        if ($role === 'DEVELOPER') {
+            $projectId = $request->query('project_id');
+            if ($projectId) {
+                $isAssigned = $user->projects()->where('projects.id', (int) $projectId)->exists();
+                abort_unless($isAssigned, 403, 'Developers can access assigned project boards only.');
+            }
+        }
     }
 }

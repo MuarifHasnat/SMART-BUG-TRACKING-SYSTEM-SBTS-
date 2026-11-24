@@ -6,6 +6,7 @@ import {
   IconAlertTriangle,
   IconKanban,
   IconSparkles,
+  IconCheck,
 } from '../common/Icons';
 
 export default function MetricCards({ metrics = {} }) {
@@ -51,6 +52,14 @@ export default function MetricCards({ metrics = {} }) {
       iconClass: 'bg-emerald-50 text-emerald-600',
     },
     {
+      label: 'Closed',
+      value: metrics.closed ?? 0,
+      badge: 'Verified & Done',
+      icon: IconCheck,
+      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      iconClass: 'bg-slate-100 text-slate-600',
+    },
+    {
       label: 'Critical',
       value: metrics.critical ?? 0,
       badge: 'Urgent Action',
@@ -69,7 +78,7 @@ export default function MetricCards({ metrics = {} }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
       {cards.map((c, idx) => {
         const Icon = c.icon;
         return (

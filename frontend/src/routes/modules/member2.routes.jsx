@@ -18,6 +18,14 @@ export const member2Routes = [
     element: <CreateProjectPage />,
   },
   {
+    path: '/create-project',
+    element: <CreateProjectPage />,
+  },
+  {
+    path: '/projects/new',
+    element: <CreateProjectPage />,
+  },
+  {
     path: '/onboarding/team',
     element: <AssignTeamPage />,
   },

@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import { IssueTable } from '../components/issues/IssueTable';
@@ -7,18 +6,45 @@ import { api } from '../services/api';
 import { appCache } from '../services/cache';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
-import { IconKanban, IconClock, IconPlus, IconTeam, IconBug } from '../components/common/Icons';
+import { IconKanban, IconClock, IconPlus, IconBug } from '../components/common/Icons';
 import { CreateIssueModal } from '../components/kanban/CreateIssueModal';
+
+const getPersistedIssues = (projectId) => {
+  if (!projectId) return null;
+  const memoryData = appCache.get(`issues_${projectId}`);
+  if (Array.isArray(memoryData) && memoryData.length > 0) return memoryData;
+  try {
+    const raw = localStorage.getItem(`sbts_issues_${projectId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        appCache.set(`issues_${projectId}`, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+const setPersistedIssues = (projectId, list) => {
+  if (!projectId || !Array.isArray(list)) return;
+  appCache.set(`issues_${projectId}`, list);
+  try {
+    localStorage.setItem(`sbts_issues_${projectId}`, JSON.stringify(list));
+  } catch {}
+};
 
 export default function ListPage() {
   const { user } = useAuth();
   const { activeProjectId, activeProject, projects } = useProject();
 
-  const cachedIssues = activeProjectId ? appCache.get(`issues_${activeProjectId}`) : null;
+  const cachedIssues = getPersistedIssues(activeProjectId);
   const hasCached = Array.isArray(cachedIssues) && cachedIssues.length > 0;
 
   const [issues, setIssues] = useState(() => (hasCached ? cachedIssues : []));
-  const [loading, setLoading] = useState(!hasCached);
+  const [projectDevelopers, setProjectDevelopers] = useState([]);
+  const [loading, setLoading] = useState(Boolean(activeProjectId && !hasCached));
+  const [loadError, setLoadError] = useState(null);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -29,27 +55,38 @@ export default function ListPage() {
   const testerHasProject = isTester && projects.some((project) => Number(project.id) === Number(activeProjectId));
 
   const loadIssues = useCallback((isBackground = false) => {
-    if (!activeProjectId) return;
-    const currentCached = appCache.get(`issues_${activeProjectId}`);
+    if (!activeProjectId) {
+      setLoading(false);
+      return;
+    }
+    const currentCached = getPersistedIssues(activeProjectId);
     const hasData = Array.isArray(currentCached) && currentCached.length > 0;
 
     if (!isBackground && !hasData) {
       setLoading(true);
     }
+    setLoadError(null);
 
     api(`/issues?project_id=${activeProjectId}`)
       .then((res) => {
         const list = res.data || [];
         setIssues(list);
-        appCache.set(`issues_${activeProjectId}`, list);
+        setPersistedIssues(activeProjectId, list);
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err);
+        if (!isBackground) setLoadError(err.message || 'Failed to retrieve defect records');
+      })
       .finally(() => setLoading(false));
   }, [activeProjectId]);
 
   useEffect(() => {
-    if (!activeProjectId) return;
-    const cached = appCache.get(`issues_${activeProjectId}`);
+    if (!activeProjectId) {
+      setLoading(false);
+      setIssues([]);
+      return;
+    }
+    const cached = getPersistedIssues(activeProjectId);
     if (Array.isArray(cached) && cached.length > 0) {
       setIssues(cached);
       setLoading(false);
@@ -107,20 +144,8 @@ export default function ListPage() {
         title={`${activeProject?.name || 'Sprint'} · Issues Directory`}
         subtitle={`Comprehensive tabular view and defect filtering for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
-          <div className="flex items-center gap-2">
-            {isTester && testerHasProject && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (testerHasProject) setIsModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-card transition cursor-pointer"
-              >
-                <IconBug className="w-3.5 h-3.5" />
-                <span>Report Bug (QA)</span>
-              </button>
-            )}
-            {isAdmin && (
+          isAdmin ? (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(true)}
@@ -129,27 +154,44 @@ export default function ListPage() {
                 <IconPlus className="w-3.5 h-3.5" />
                 <span>Create Issue</span>
               </button>
-            )}
-            {isManager && (
-              <Link
-                to="/team"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
-              >
-                <IconTeam className="w-3.5 h-3.5" />
-                <span>Manage Team</span>
-              </Link>
-            )}
-          </div>
+            </div>
+          ) : null
         }
       />
 
-      {loading && issues.length === 0 ? (
+      {!activeProjectId ? (
+        <div className="p-8 flex min-h-[50vh] items-center justify-center">
+          <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-card">
+            <h2 className="text-base font-bold text-slate-900">No project selected</h2>
+            <p className="mt-2 text-sm text-slate-600">Please choose an active project to view the issues directory.</p>
+          </div>
+        </div>
+      ) : loading && issues.length === 0 ? (
         <div className="p-12 flex flex-col items-center justify-center min-h-[50vh] text-slate-500 font-medium bg-white rounded-2xl border border-slate-200/90 shadow-card">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
             <IconClock className="w-5 h-5" />
           </div>
           <p className="text-sm font-semibold text-slate-700">Loading Issues List...</p>
           <span className="text-xs text-slate-400 mt-1">Retrieving all sprint defect records</span>
+          <button
+            type="button"
+            onClick={() => loadIssues(false)}
+            className="mt-4 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition"
+          >
+            Taking long? Click here to retry
+          </button>
+        </div>
+      ) : loadError && issues.length === 0 ? (
+        <div className="p-12 flex flex-col items-center justify-center min-h-[50vh] text-center bg-white rounded-2xl border border-rose-200 shadow-card">
+          <h3 className="text-base font-bold text-slate-900">Failed to load issues</h3>
+          <p className="mt-1 text-sm text-slate-500 max-w-md">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => loadIssues(false)}
+            className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition"
+          >
+            Retry Loading Issues
+          </button>
         </div>
       ) : (
         <IssueTable

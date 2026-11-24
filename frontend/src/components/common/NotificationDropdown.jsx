@@ -2,11 +2,13 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconBell, IconCheck, IconTrash, IconBug, IconMessage, IconCheckCircle, IconClock, IconRefresh } from './Icons';
 import { api } from '../../services/api';
+import { useProject } from '../../context/ProjectContext';
 
 const READ_STORAGE_KEY = 'sbts_read_notification_ids';
 
 export default function NotificationDropdown() {
   const navigate = useNavigate();
+  const { activeProjectId, activeProject } = useProject();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -30,7 +32,8 @@ export default function NotificationDropdown() {
   const fetchNotifications = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await api('/notifications');
+      const query = activeProjectId ? `?project_id=${activeProjectId}` : '';
+      const res = await api(`/notifications${query}`);
       const items = res?.data || [];
       const readIds = getReadIds();
       setNotifications(items.map((item) => ({
@@ -42,12 +45,12 @@ export default function NotificationDropdown() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeProjectId]);
 
-  // Initial fetch and auto-refresh every 60 seconds
+  // Fetch when active project changes and auto-refresh every 45s
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000);
+    const interval = setInterval(fetchNotifications, 45000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -114,10 +117,12 @@ export default function NotificationDropdown() {
         <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-elevated border border-slate-200/90 z-50 overflow-hidden animate-fade-in">
           {/* Header */}
           <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">Notifications</h3>
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="text-sm font-bold text-slate-900 truncate">
+                {activeProject?.name ? `${activeProject.name} Notifications` : 'Project Notifications'}
+              </h3>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100 shrink-0">
                   {unreadCount} new
                 </span>
               )}
@@ -208,10 +213,17 @@ export default function NotificationDropdown() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="text-xs font-bold text-slate-900 truncate">
-                        {item.title}
-                      </p>
-                      <span className="text-[10px] text-slate-400 shrink-0 font-medium">
+                      <div className="flex items-center gap-1.5 truncate">
+                        {item.issue_key && (
+                          <span className="text-[10px] font-mono font-bold bg-slate-100 text-indigo-700 px-1.5 py-0.2 rounded border border-slate-200 shrink-0">
+                            {item.issue_key}
+                          </span>
+                        )}
+                        <p className="text-xs font-bold text-slate-900 truncate">
+                          {item.title}
+                        </p>
+                      </div>
+                      <span className="text-[10px] text-slate-400 shrink-0 font-medium whitespace-nowrap">
                         {item.time}
                       </span>
                     </div>

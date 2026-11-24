@@ -3,28 +3,31 @@ import { api, apiUrl, getToken } from './api';
 /**
  * Fetch Executive Dashboard metrics, workload distribution, recent issues, and live activity.
  */
-export async function fetchDashboard(projectId = 1) {
+export async function fetchDashboard(projectId) {
+  if (!projectId) return null;
   return api(`/analytics/dashboard?project_id=${projectId}`);
 }
 
 /**
  * Fetch Sprint Burndown chart points (ideal vs actual remaining story points).
  */
-export async function fetchBurndown(projectId = 1) {
+export async function fetchBurndown(projectId) {
+  if (!projectId) return null;
   return api(`/analytics/burndown?project_id=${projectId}`);
 }
 
 /**
  * Download sprint summary report PDF stream.
  */
-export async function exportSprintPdf(projectId = 1) {
+export async function exportSprintPdf(projectId) {
+  const activeId = projectId || localStorage.getItem('active_project_id') || 1;
   const token = getToken();
   const headers = {};
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(apiUrl(`/api/reports/sprint/pdf?project_id=${projectId}`), {
+  const response = await fetch(apiUrl(`/api/reports/sprint/pdf?project_id=${activeId}`), {
     method: 'GET',
     headers,
   });
@@ -47,14 +50,15 @@ export async function exportSprintPdf(projectId = 1) {
 /**
  * Download defect / issue catalog as CSV stream.
  */
-export async function exportIssuesCsv(projectId = 1) {
+export async function exportIssuesCsv(projectId) {
+  const activeId = projectId || localStorage.getItem('active_project_id') || 1;
   const token = getToken();
   const headers = {};
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(apiUrl(`/api/analytics/export/issues-csv?project_id=${projectId}`), {
+  const response = await fetch(apiUrl(`/api/analytics/export/issues-csv?project_id=${activeId}`), {
     method: 'GET',
     headers,
   });

@@ -1,17 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useProject } from '../../context/ProjectContext';
-import { useAuth } from '../../context/AuthContext';
-import { IconChevronRight, IconPlus, IconCheckCircle } from './Icons';
 
 export default function ProjectSwitcher({ variant = 'sidebar' }) {
-  const { projects, activeProject, activeProjectId, setActiveProjectId, loadingProjects } = useProject();
-  const { user } = useAuth();
-  const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
-  const canCreateProject = role === 'ADMIN' || role === 'PROJECT_MANAGER';
+  const { projects = [], activeProject, activeProjectId, setActiveProjectId, loadingProjects } = useProject();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
-  const navigate = useNavigate();
 
   // Close when clicked outside
   useEffect(() => {
@@ -27,11 +20,6 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
   const handleSelect = (id) => {
     setActiveProjectId(id);
     setIsOpen(false);
-  };
-
-  const handleCreateNew = () => {
-    setIsOpen(false);
-    navigate('/onboarding/project');
   };
 
   if (loadingProjects && !activeProject) {
@@ -83,48 +71,42 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
             </div>
 
             <div className="py-1 max-h-56 overflow-y-auto space-y-1">
-              {projects.map((p) => {
-                const isSelected = p.id === activeProjectId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelect(p.id)}
-                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-50/80 border border-indigo-200/80 text-indigo-900'
-                        : 'hover:bg-slate-50 border border-transparent text-slate-700'
-                    }`}
-                  >
-                    <div className="min-w-0 flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-indigo-700 shadow-2xs shrink-0">
-                        {p.key || `P-${p.id}`}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold truncate leading-tight">{p.name}</div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {p.issues_count ?? 0} issues · {p.members_count ?? 0} members
+              {projects.length === 0 ? (
+                <div className="py-4 text-center text-xs text-slate-400">
+                  No matching projects found
+                </div>
+              ) : (
+                projects.map((p) => {
+                  const isSelected = p.id === activeProjectId;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelect(p.id)}
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition cursor-pointer ${isSelected
+                          ? 'bg-indigo-50/80 border border-indigo-200/80 text-indigo-900'
+                          : 'hover:bg-slate-50 border border-transparent text-slate-700'
+                        }`}
+                    >
+                      <div className="min-w-0 flex items-center gap-2">
+                        <span className="text-[10px] font-mono font-bold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-indigo-700 shadow-2xs shrink-0">
+                          {p.key || `P-${p.id}`}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold truncate leading-tight">{p.name}</div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {p.issues_count ?? 0} issues · {p.members_count ?? 0} members
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {isSelected && (
-                      <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
+                      {isSelected && (
+                        <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
+                      )}
+                    </button>
+                  );
+                })
+              )}
             </div>
-
-            {canCreateProject && <div className="pt-2">
-              <button
-                type="button"
-                onClick={handleCreateNew}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition cursor-pointer"
-              >
-                <IconPlus className="w-3.5 h-3.5" />
-                <span>Create New Project</span>
-              </button>
-            </div>}
           </div>
         )}
       </div>
@@ -153,9 +135,8 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
             {currentName}
           </p>
           <svg
-            className={`w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-transform shrink-0 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
+            className={`w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-transform shrink-0 ${isOpen ? 'rotate-180' : ''
+              }`}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -174,48 +155,42 @@ export default function ProjectSwitcher({ variant = 'sidebar' }) {
           </div>
 
           <div className="py-1 max-h-56 overflow-y-auto space-y-1">
-            {projects.map((p) => {
-              const isSelected = p.id === activeProjectId;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelect(p.id)}
-                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-indigo-50 text-indigo-900 font-bold border border-indigo-200/60'
-                      : 'hover:bg-slate-50 text-slate-700 border border-transparent'
-                  }`}
-                >
-                  <div className="min-w-0 flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-indigo-700 shadow-2xs shrink-0">
-                      {p.key || `P-${p.id}`}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold truncate leading-tight">{p.name}</div>
-                      <div className="text-[10px] text-slate-400">
-                        {p.issues_count ?? 0} issues
+            {projects.length === 0 ? (
+              <div className="py-4 text-center text-xs text-slate-400">
+                No matching projects found
+              </div>
+            ) : (
+              projects.map((p) => {
+                const isSelected = p.id === activeProjectId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelect(p.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition cursor-pointer ${isSelected
+                        ? 'bg-indigo-50 text-indigo-900 font-bold border border-indigo-200/60'
+                        : 'hover:bg-slate-50 text-slate-700 border border-transparent'
+                      }`}
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      <span className="text-[10px] font-mono font-bold bg-white border border-slate-200 px-1.5 py-0.5 rounded text-indigo-700 shadow-2xs shrink-0">
+                        {p.key || `P-${p.id}`}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold truncate leading-tight">{p.name}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {p.issues_count ?? 0} issues
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  {isSelected && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />
-                  )}
-                </button>
-              );
-            })}
+                    {isSelected && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />
+                    )}
+                  </button>
+                );
+              })
+            )}
           </div>
-
-          {canCreateProject && <div className="pt-2">
-            <button
-              type="button"
-              onClick={handleCreateNew}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition cursor-pointer"
-            >
-              <IconPlus className="w-3.5 h-3.5" />
-              <span>Create New Project</span>
-            </button>
-          </div>}
         </div>
       )}
     </div>

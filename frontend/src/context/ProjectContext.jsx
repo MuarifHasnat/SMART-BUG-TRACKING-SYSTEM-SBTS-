@@ -13,12 +13,16 @@ export function ProjectProvider({ children }) {
     }
   });
   const [activeProjectId, setActiveProjectIdState] = useState(() => {
-    const saved = localStorage.getItem('active_project_id');
-    return saved ? Number(saved) : 6;
+    try {
+      const saved = localStorage.getItem('active_project_id');
+      return saved ? Number(saved) : null;
+    } catch {
+      return null;
+    }
   });
   const [activeProject, setActiveProject] = useState(() => {
     try {
-      const saved = localStorage.getItem('sbts_cached_active_project');
+      const saved = localStorage.getItem('active_project_data') || localStorage.getItem('sbts_cached_active_project');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -50,14 +54,18 @@ export function ProjectProvider({ children }) {
         setActiveProjectIdState(found.id);
         setActiveProject(found);
         localStorage.setItem('active_project_id', found.id);
+        localStorage.setItem('active_project_data', JSON.stringify(found));
         try {
           localStorage.setItem('sbts_cached_active_project', JSON.stringify(found));
         } catch {}
-      } else {
-        setActiveProjectIdState(null);
-        setActiveProject(null);
-        localStorage.removeItem('active_project_id');
-        localStorage.removeItem('sbts_cached_active_project');
+      } else if (list.length > 0) {
+        setActiveProjectIdState(list[0].id);
+        setActiveProject(list[0]);
+        localStorage.setItem('active_project_id', list[0].id);
+        localStorage.setItem('active_project_data', JSON.stringify(list[0]));
+        try {
+          localStorage.setItem('sbts_cached_active_project', JSON.stringify(list[0]));
+        } catch {}
       }
     } catch (err) {
       console.error('Failed to load projects:', err);
@@ -83,6 +91,7 @@ export function ProjectProvider({ children }) {
     const found = projects.find((p) => p.id === numId);
     if (found) {
       setActiveProject(found);
+      localStorage.setItem('active_project_data', JSON.stringify(found));
       try {
         localStorage.setItem('sbts_cached_active_project', JSON.stringify(found));
       } catch {}

@@ -15,11 +15,18 @@ class ProjectController extends Controller
     // সব প্রজেক্টের তালিকা দেখা
     public function index(Request $request): JsonResponse
     {
-        $query = Project::withCount(['issues', 'members'])->latest();
-        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
-            $query->whereHas('members', fn ($members) => $members->where('users.id', $request->user()->id));
-        }
-        $projects = $query->get();
+        $role = $this->role($request);
+        $userId = $request->user()?->id ?? 0;
+        $cacheKey = "projects_index_{$userId}_{$role}";
+
+        $projects = \Illuminate\Support\Facades\Cache::remember($cacheKey, 15, function () use ($request) {
+            $query = Project::withCount(['issues', 'members'])->latest();
+            if (in_array($this->role($request), ['PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'], true)) {
+                $query->whereHas('members', fn ($members) => $members->where('users.id', $request->user()->id));
+            }
+            return $query->get();
+        });
+
         return response()->json(['data' => $projects]);
     }
 
@@ -35,20 +42,24 @@ class ProjectController extends Controller
     public function connectedTeam(Request $request, Project $project): JsonResponse
     {
         $this->authorizeProjectAccess($request, $project);
-        $onlineCutoff = now()->subMinutes(3);
-        $members = $project->members()
-            ->select('users.id', 'users.name', 'users.role', 'users.last_seen_at')
-            ->whereIn('users.role', ['PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'])
-            ->orderBy('users.role')
-            ->orderBy('users.name')
-            ->get()
-            ->map(fn ($member) => [
-                'id' => $member->id,
-                'name' => $member->name,
-                'role' => $member->role instanceof \BackedEnum ? $member->role->value : $member->role,
-                'last_seen_at' => $member->last_seen_at?->toIso8601String(),
-                'is_online' => $member->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
-            ]);
+        $cacheKey = "project_connected_team_{$project->id}";
+        $members = \Illuminate\Support\Facades\Cache::remember($cacheKey, 15, function () use ($project) {
+            $onlineCutoff = now()->subMinutes(3);
+            return $project->members()
+                ->select('users.id', 'users.name', 'users.role', 'users.avatar_url', 'users.last_seen_at')
+                ->whereIn('users.role', ['PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'])
+                ->orderBy('users.role')
+                ->orderBy('users.name')
+                ->get()
+                ->map(fn ($member) => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'role' => $member->role instanceof \BackedEnum ? $member->role->value : $member->role,
+                    'avatar_url' => $member->avatar_url,
+                    'last_seen_at' => $member->last_seen_at?->toIso8601String(),
+                    'is_online' => $member->last_seen_at?->greaterThanOrEqualTo($onlineCutoff) ?? false,
+                ]);
+        });
 
         return response()->json(['data' => $members]);
     }
@@ -56,35 +67,45 @@ class ProjectController extends Controller
     // প্রজেক্টের মেম্বার ও উপলব্ধ ডেভেলপারদের তালিকা
     public function getMembers(Request $request, Project $project): JsonResponse
     {
-        $this->authorizeTeamManagement($request);
-        $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role')->get();
-        $memberIds = $members->pluck('id')->toArray();
+        $this->authorizeProjectAccess($request, $project);
+        $cacheKey = "project_members_{$project->id}";
+        $data = \Illuminate\Support\Facades\Cache::remember($cacheKey, 30, function () use ($project) {
+            $members = $project->members()->select('users.id', 'users.name', 'users.email', 'users.role', 'users.avatar_url')->get();
+            $memberIds = $members->pluck('id')->toArray();
 
-        $allUsers = User::select('id', 'name', 'email', 'role')->orderBy('name')->get();
-        $availableUsers = $allUsers->map(function ($u) use ($memberIds) {
-            $roleVal = $u->role instanceof \BackedEnum ? $u->role->value : $u->role;
+            $allUsers = User::select('id', 'name', 'email', 'role', 'users.avatar_url')->orderBy('name')->get();
+            $availableUsers = $allUsers->map(function ($u) use ($memberIds) {
+                $roleVal = $u->role instanceof \BackedEnum ? $u->role->value : $u->role;
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'role' => $roleVal,
+                    'avatar_url' => $u->avatar_url,
+                    'is_assigned' => in_array($u->id, $memberIds, true),
+                ];
+            });
+
             return [
-                'id' => $u->id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'role' => $roleVal,
-                'is_assigned' => in_array($u->id, $memberIds, true),
+                'project' => [
+                    'id' => $project->id,
+                    'name' => $project->name,
+                    'key' => $project->key,
+                    'description' => $project->description,
+                ],
+                'members' => $members,
+                'available_users' => $availableUsers,
             ];
         });
 
         return response()->json([
-            'project' => [
-                'id' => $project->id,
-                'name' => $project->name,
-                'key' => $project->key,
-                'description' => $project->description,
-            ],
-            'members' => $members,
-            'available_users' => $availableUsers,
+            'project' => $data['project'],
+            'members' => $data['members'],
+            'available_users' => $data['available_users'],
             // Fallback for frontend compatibility
             'data' => [
-                'members' => $members,
-                'available_users' => $availableUsers,
+                'members' => $data['members'],
+                'available_users' => $data['available_users'],
             ],
         ]);
     }
@@ -95,14 +116,16 @@ class ProjectController extends Controller
         $this->authorizeTeamManagement($request);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'key' => ['required', 'string', 'max:10', 'alpha_num', 'unique:projects,key'],
+            'key' => ['required', 'string', 'max:10', 'regex:/^[A-Za-z0-9_-]+$/', 'unique:projects,key'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'repository_url' => ['nullable', 'string', 'max:500'],
         ]);
 
         $project = Project::create([
             'name' => $validated['name'],
             'key' => strtoupper($validated['key']),
             'description' => $validated['description'] ?? null,
+            'repository_url' => $validated['repository_url'] ?? null,
         ]);
 
         // Automatically assign creator (Admin/Manager) as member
@@ -111,10 +134,33 @@ class ProjectController extends Controller
             $project->members()->attach($request->user()->id, ['role_in_project' => $userRole]);
         }
 
+        \Illuminate\Support\Facades\Cache::flush();
+
         return response()->json([
             'message' => 'Project created successfully.',
             'data' => $project->load('members'),
         ], 201);
+    }
+
+    // প্রজেক্টের তথ্য বা GitHub লিংক আপডেট করা
+    public function update(Request $request, Project $project): JsonResponse
+    {
+        $this->authorizeTeamManagement($request);
+        $this->authorizeProjectAccess($request, $project);
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'repository_url' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $project->update($validated);
+        \Illuminate\Support\Facades\Cache::flush();
+
+        return response()->json([
+            'message' => 'Project updated successfully.',
+            'data' => $project->fresh(['members']),
+        ]);
     }
 
     // ধাপ ৩: প্রজেক্টে ডেভেলপার তৈরি ও অ্যাসাইন করা (১ ক্লিকেই অ্যাসাইন)
@@ -206,6 +252,8 @@ class ProjectController extends Controller
             }
         });
 
+        \Illuminate\Support\Facades\Cache::flush();
+
         return response()->json([
             'message' => 'Developers assigned to project successfully.',
             'project' => $project->fresh(['members']),
@@ -219,6 +267,7 @@ class ProjectController extends Controller
         $this->authorizeTeamManagement($request);
 
         $project->members()->detach($user->id);
+        \Illuminate\Support\Facades\Cache::flush();
 
         return response()->json([
             'message' => "{$user->name} has been removed from {$project->name}.",
@@ -236,6 +285,7 @@ class ProjectController extends Controller
         abort_unless(in_array($role, ['ADMIN', 'PROJECT_MANAGER'], true), 403, 'Only Admins and Project Managers can delete projects.');
 
         $project->delete();
+        \Illuminate\Support\Facades\Cache::flush();
 
         return response()->json(['message' => 'Project deleted successfully.']);
     }
@@ -253,7 +303,7 @@ class ProjectController extends Controller
 
     private function authorizeProjectAccess(Request $request, Project $project): void
     {
-        if (in_array($this->role($request), ['DEVELOPER', 'QA_TESTER'], true)) {
+        if (in_array($this->role($request), ['PROJECT_MANAGER', 'DEVELOPER', 'QA_TESTER'], true)) {
             abort_unless(
                 $project->members()->where('users.id', $request->user()->id)->exists(),
                 403,

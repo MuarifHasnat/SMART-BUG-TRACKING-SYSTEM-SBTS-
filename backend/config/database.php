@@ -42,6 +42,12 @@ return [
             'prefix_indexes' => true,
             'search_path' => env('DB_SCHEMA', 'public'),
             'sslmode' => env('DB_SSLMODE', 'require'),
+            'connect_timeout' => 10,
+            'options' => [
+                \PDO::ATTR_TIMEOUT => 10,
+                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                \PDO::ATTR_PERSISTENT => true,
+            ],
         ],
     ],
 

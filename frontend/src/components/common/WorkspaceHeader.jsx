@@ -27,7 +27,7 @@ export default function WorkspaceHeader({ title, subtitle, action }) {
       </div>
 
       {action && (
-        <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-auto">
           {action}
         </div>
       )}

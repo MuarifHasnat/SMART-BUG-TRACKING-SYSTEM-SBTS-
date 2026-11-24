@@ -18,7 +18,12 @@ class CommentController extends Controller
     public function index(Request $request, Issue $issue): JsonResponse
     {
         $this->authorizeIssueProject($request, $issue);
-        return response()->json(['data' => $issue->comments()->with('user:id,name,role')->oldest()->get()]);
+        $comments = \Illuminate\Support\Facades\Cache::remember(
+            "issue_comments_{$issue->id}",
+            60,
+            fn() => $issue->comments()->with('user:id,name,role,avatar_url')->oldest()->get()
+        );
+        return response()->json(['data' => $comments]);
     }
 
     public function store(StoreCommentRequest $request, Issue $issue): JsonResponse
@@ -35,7 +40,7 @@ class CommentController extends Controller
                 'action' => 'comment.created',
                 'details' => 'Added a comment to ' . ($issue->title ?: "issue #{$issue->id}"),
             ]);
-            return [$comment->load('user:id,name,role')];
+            return [$comment->load('user:id,name,role,avatar_url')];
         });
 
         try {
@@ -46,6 +51,7 @@ class CommentController extends Controller
                 'error' => $exception->getMessage(),
             ]);
         }
+        \Illuminate\Support\Facades\Cache::forget("issue_comments_{$issue->id}");
         return response()->json(['data' => $comment], 201);
     }
 
@@ -64,6 +70,7 @@ class CommentController extends Controller
         abort_unless($isAuthor || $isPrivileged, 403, 'You do not have permission to delete this comment.');
 
         $comment->delete();
+        \Illuminate\Support\Facades\Cache::forget("issue_comments_{$issue->id}");
 
         return response()->json(['message' => 'Comment deleted successfully.']);
     }

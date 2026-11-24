@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import UserAvatar from '../common/UserAvatar';
 import {
   IconSearch,
   IconFilter,
@@ -280,20 +281,30 @@ export const IssueTable = ({ issues = [], onSelectIssue, onDeleteIssue }) => {
                     </td>
 
                     {/* Story Points */}
-                    <td className="py-3.5 px-4 whitespace-nowrap font-mono font-semibold text-slate-600">
-                      {issue.story_points ?? 1} SP
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-slate-800 text-xs">
+                          {issue.story_points ?? 1} SP
+                        </span>
+                        {issue.dev_story_points && issue.initial_story_points && Number(issue.dev_story_points) !== Number(issue.initial_story_points) && (
+                          <span
+                            className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.2 rounded"
+                            title={`Revised from QA ${issue.initial_story_points} SP to Dev ${issue.dev_story_points} SP`}
+                          >
+                            QA: {issue.initial_story_points} → Dev: {issue.dev_story_points}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Assignee */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div
-                          className={`w-6 h-6 rounded-full bg-gradient-to-tr ${getAvatarGradient(
-                            assigneeName
-                          )} text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs`}
-                        >
-                          {assigneeInitial}
-                        </div>
+                        <UserAvatar
+                          user={issue.assignee}
+                          name={assigneeName}
+                          className="w-6 h-6 rounded-full text-[10px]"
+                        />
                         <span className="text-slate-700 font-semibold truncate max-w-[140px]">
                           {assigneeName}
                         </span>

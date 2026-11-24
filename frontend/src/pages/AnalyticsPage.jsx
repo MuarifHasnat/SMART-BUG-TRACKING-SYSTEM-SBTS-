@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { useProject } from '../context/ProjectContext';
 import WorkspaceHeader from '../components/common/WorkspaceHeader';
 import BurndownChart from '../components/analytics/BurndownChart';
@@ -8,42 +7,77 @@ import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import ExportCsvButton from '../components/analytics/ExportCsvButton';
 import { fetchBurndown, fetchDashboard } from '../services/analyticsService';
 import { appCache } from '../services/cache';
-import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame, IconArrowLeft } from '../components/common/Icons';
+import { IconDashboard, IconClock, IconAnalytics, IconCheckCircle, IconFlame } from '../components/common/Icons';
+
+const getPersistedData = (key) => {
+  const mem = appCache.get(key);
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem(`sbts_${key}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed) {
+        appCache.set(key, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+const setPersistedData = (key, data) => {
+  if (!data) return;
+  appCache.set(key, data);
+  try {
+    localStorage.setItem(`sbts_${key}`, JSON.stringify(data));
+  } catch {}
+};
 
 export default function AnalyticsPage() {
   const { activeProjectId, activeProject } = useProject();
 
-  const cachedBurndown = activeProjectId ? appCache.get(`burndown_${activeProjectId}`) : null;
-  const cachedDashboard = activeProjectId ? appCache.get(`dashboard_${activeProjectId}`) : null;
-  const hasCached = Boolean(cachedBurndown);
+  const cachedBurndown = activeProjectId ? getPersistedData(`burndown_${activeProjectId}`) : null;
+  const cachedDashboard = activeProjectId ? getPersistedData(`dashboard_${activeProjectId}`) : null;
+  const hasCached = Boolean(cachedBurndown || cachedDashboard);
 
   const [burndown, setBurndown] = useState(() => cachedBurndown || null);
   const [dashboard, setDashboard] = useState(() => cachedDashboard || null);
-  const [loading, setLoading] = useState(!hasCached);
+  const [loading, setLoading] = useState(Boolean(activeProjectId && !hasCached));
+  const [loadError, setLoadError] = useState(null);
 
   const loadAnalytics = useCallback((isBackground = false) => {
-    if (!activeProjectId) return;
-    const currentCached = appCache.get(`burndown_${activeProjectId}`);
+    if (!activeProjectId) {
+      setLoading(false);
+      return;
+    }
+    const currentCached = getPersistedData(`burndown_${activeProjectId}`) || getPersistedData(`dashboard_${activeProjectId}`);
     if (!isBackground && !currentCached) {
       setLoading(true);
     }
+    setLoadError(null);
     Promise.all([fetchBurndown(activeProjectId), fetchDashboard(activeProjectId)])
       .then(([bRes, dRes]) => {
         setBurndown(bRes);
         setDashboard(dRes);
-        appCache.set(`burndown_${activeProjectId}`, bRes);
-        appCache.set(`dashboard_${activeProjectId}`, dRes);
+        setPersistedData(`burndown_${activeProjectId}`, bRes);
+        setPersistedData(`dashboard_${activeProjectId}`, dRes);
       })
-      .catch((err) => console.error('Failed to load analytics:', err))
+      .catch((err) => {
+        console.error('Failed to load analytics:', err);
+        if (!isBackground) setLoadError(err.message || 'Failed to calculate sprint analytics');
+      })
       .finally(() => setLoading(false));
   }, [activeProjectId]);
 
   useEffect(() => {
-    if (!activeProjectId) return;
-    const bCached = appCache.get(`burndown_${activeProjectId}`);
-    const dCached = appCache.get(`dashboard_${activeProjectId}`);
-    if (bCached) {
-      setBurndown(bCached);
+    if (!activeProjectId) {
+      setLoading(false);
+      return;
+    }
+    const bCached = getPersistedData(`burndown_${activeProjectId}`);
+    const dCached = getPersistedData(`dashboard_${activeProjectId}`);
+    if (bCached || dCached) {
+      if (bCached) setBurndown(bCached);
       if (dCached) setDashboard(dCached);
       setLoading(false);
       loadAnalytics(true);
@@ -52,14 +86,82 @@ export default function AnalyticsPage() {
     }
   }, [activeProjectId, loadAnalytics]);
 
+  if (!activeProjectId) {
+    return (
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">No project selected</h2>
+          <p className="mt-2 text-sm text-slate-600">Please choose an active project to view sprint analytics and velocity.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (loading && !burndown && !dashboard) {
     return (
-      <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
-        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
-          <IconClock className="w-5 h-5" />
+      <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6 animate-pulse">
+        {/* Header skeleton */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="space-y-2">
+            <div className="h-6 w-52 bg-slate-200 rounded-lg" />
+            <div className="h-4 w-80 bg-slate-100 rounded-lg" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-9 w-24 bg-slate-200 rounded-xl" />
+            <div className="h-9 w-24 bg-slate-200 rounded-xl" />
+            <div className="h-9 w-36 bg-slate-200 rounded-xl" />
+          </div>
         </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Sprint Analytics for {activeProject?.name || 'Project'}...</p>
-        <span className="text-xs text-slate-400 mt-1">Calculating burndown velocity & completion metrics</span>
+
+        {/* 5 KPI metrics skeleton */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {[1, 2, 3, 4, 5].map((card) => (
+            <div key={card} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-card space-y-2">
+              <div className="h-3 w-20 bg-slate-200 rounded" />
+              <div className="h-7 w-24 bg-slate-200 rounded-lg" />
+              <div className="h-3 w-32 bg-slate-100 rounded" />
+            </div>
+          ))}
+        </div>
+
+        {/* Burndown chart card skeleton */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="space-y-1.5">
+              <div className="h-4 w-48 bg-slate-200 rounded" />
+              <div className="h-3 w-64 bg-slate-100 rounded" />
+            </div>
+            <div className="h-6 w-32 bg-slate-100 rounded-full" />
+          </div>
+          <div className="h-64 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-center">
+            <div className="h-32 w-3/4 border-b-2 border-l-2 border-slate-200" />
+          </div>
+        </div>
+
+        {/* Status breakdown skeleton */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card space-y-3">
+          <div className="h-4 w-40 bg-slate-200 rounded" />
+          <div className="h-3 w-56 bg-slate-100 rounded" />
+          <div className="h-8 bg-slate-100 rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError && !burndown && !dashboard) {
+    return (
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-rose-200 bg-rose-50/80 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">Failed to load analytics</h2>
+          <p className="mt-2 text-sm text-slate-600">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => loadAnalytics(false)}
+            className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition"
+          >
+            Retry Loading Analytics
+          </button>
+        </div>
       </div>
     );
   }
@@ -79,13 +181,6 @@ export default function AnalyticsPage() {
           <div className="flex items-center gap-2">
             <ExportCsvButton projectId={activeProjectId} />
             <ExportPdfButton projectId={activeProjectId} />
-            <Link
-              to="/board"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
-            >
-              <IconArrowLeft className="w-3.5 h-3.5 text-slate-500" />
-              <span>Back to Kanban Board</span>
-            </Link>
           </div>
         }
       />

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, API_BASE_URL } from '../../services/api';
+import { appCache } from '../../services/cache';
 import { IconPaperclip, IconTrash, IconClose, IconDownload, IconClock } from '../common/Icons';
 
 const formatSize = (bytes = 0) =>
@@ -25,8 +26,10 @@ const isImageFile = (file) => {
 
 export default function AttachmentUpload({ issueId }) {
   const inputRef = useRef(null);
-  const [files, setFiles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `attachments_${issueId}`;
+  const cachedFiles = appCache.get(cacheKey);
+  const [files, setFiles] = useState(() => (Array.isArray(cachedFiles) ? cachedFiles : []));
+  const [loading, setLoading] = useState(() => !Array.isArray(cachedFiles) || cachedFiles.length === 0);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState([]);
   const [error, setError] = useState('');
@@ -34,8 +37,21 @@ export default function AttachmentUpload({ issueId }) {
 
   useEffect(() => {
     let active = true;
+    const mem = appCache.get(cacheKey);
+    if (Array.isArray(mem) && mem.length > 0) {
+      setFiles(mem);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     api(`/issues/${issueId}/attachments`)
-      .then((result) => active && setFiles(result.data || []))
+      .then((result) => {
+        if (!active) return;
+        const list = result.data || [];
+        appCache.set(cacheKey, list);
+        setFiles(list);
+      })
       .catch((err) => active && setError(err.message))
       .finally(() => active && setLoading(false));
     return () => {

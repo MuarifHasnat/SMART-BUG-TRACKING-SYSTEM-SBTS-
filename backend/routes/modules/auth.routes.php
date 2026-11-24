@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\DeveloperActivityController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -18,10 +19,20 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+Route::middleware('auth:sanctum')->prefix('profile')->group(function () {
+    Route::get('/', [ProfileController::class, 'show']);
+    Route::put('/', [ProfileController::class, 'update']);
+    Route::post('/avatar', [ProfileController::class, 'uploadAvatar']);
+    Route::delete('/avatar', [ProfileController::class, 'removeAvatar']);
+    Route::put('/password', [ProfileController::class, 'updatePassword']);
+});
+
 Route::middleware('auth:sanctum')->prefix('projects')->group(function () {
     Route::get('/', [ProjectController::class, 'index']);
     Route::post('/', [ProjectController::class, 'store']);
     Route::get('/{project}', [ProjectController::class, 'show']);
+    Route::patch('/{project}', [ProjectController::class, 'update']);
+    Route::put('/{project}', [ProjectController::class, 'update']);
     Route::get('/{project}/connected-team', [ProjectController::class, 'connectedTeam']);
     Route::get('/{project}/members', [ProjectController::class, 'getMembers']);
     Route::post('/{project}/members', [ProjectController::class, 'assignMembers']);
@@ -54,14 +65,17 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
     $projectId = $request->query('project_id');
     $user = $request->user();
     $role = $user?->role instanceof \BackedEnum ? $user->role->value : $user?->role;
-    $query = \App\Models\ActivityLog::with(['user:id,name,role', 'issue:id,title,status,project_id'])
+    $query = \App\Models\ActivityLog::with([
+        'user:id,name,role',
+        'issue:id,title,status,project_id',
+        'issue.project:id,name,key'
+    ])
         ->latest()
         ->take(25);
 
-    if (in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
+    // Project Managers, Developers, and QA Testers only receive activity tied to assigned projects
+    if (in_array($role, ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'], true)) {
         $assignedProjectIds = $user->projects()->pluck('projects.id');
-        // Developers and QA testers only receive activity tied to projects they belong to.
-        // Issue-less activity cannot be safely scoped to a project, so exclude it for these roles.
         $query->whereHas('issue', function ($issues) use ($assignedProjectIds, $role, $user) {
             $issues->whereIn('project_id', $assignedProjectIds);
             if ($role === 'QA_TESTER') {
@@ -71,10 +85,8 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
     }
 
     if ($projectId) {
-        $query->where(function ($q) use ($projectId) {
-            $q->whereHas('issue', function ($sub) use ($projectId) {
-                $sub->where('project_id', $projectId);
-            })->orWhereNull('issue_id');
+        $query->whereHas('issue', function ($sub) use ($projectId) {
+            $sub->where('project_id', $projectId);
         });
     }
 
@@ -100,6 +112,9 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
             'icon' => $icon,
             'title' => ucwords(str_replace('.', ' ', $action)),
             'message' => "{$author}: {$log->details}",
+            'project_name' => $log->issue?->project?->name,
+            'project_key' => $log->issue?->project?->key,
+            'issue_key' => $log->issue ? ($log->issue->project ? "{$log->issue->project->key}-{$log->issue->id}" : "ISSUE-{$log->issue_id}") : null,
             'time' => $log->created_at->diffForHumans(),
             'read' => false,
             'issue_id' => $log->issue_id,
@@ -107,7 +122,7 @@ Route::middleware('auth:sanctum')->get('/notifications', function (\Illuminate\H
         ];
     });
 
-    if ($logs->isEmpty() && !in_array($role, ['DEVELOPER', 'QA_TESTER'], true)) {
+    if ($logs->isEmpty() && !in_array($role, ['DEVELOPER', 'QA_TESTER', 'PROJECT_MANAGER'], true)) {
         $logs = collect([
             [
                 'id' => 'welcome-1',

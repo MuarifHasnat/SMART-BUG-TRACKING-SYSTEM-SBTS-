@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchAdminUsers, updateUserRole, deleteUser } from '../../services/analyticsService';
+import { appCache } from '../../services/cache';
 import { IconClock, IconTrash, IconUser, IconShield } from '../common/Icons';
 
 const AVAILABLE_ROLES = [
@@ -20,16 +21,45 @@ const getAvatarGradient = (name = '') => {
   return gradients[charCode % gradients.length];
 };
 
+const getPersistedAdminUsers = () => {
+  const mem = appCache.get('admin_users');
+  if (Array.isArray(mem) && mem.length > 0) return mem;
+  try {
+    const raw = localStorage.getItem('sbts_admin_users');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        appCache.set('admin_users', parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return [];
+};
+
+const setPersistedAdminUsers = (users) => {
+  if (!Array.isArray(users)) return;
+  appCache.set('admin_users', users, 60000);
+  try {
+    localStorage.setItem('sbts_admin_users', JSON.stringify(users));
+  } catch {}
+};
+
 export default function UserManagementTable() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cached = getPersistedAdminUsers();
+  const [users, setUsers] = useState(() => cached);
+  const [loading, setLoading] = useState(() => cached.length === 0);
   const [updatingId, setUpdatingId] = useState(null);
 
-  const loadUsers = async () => {
+  const loadUsers = async (isBackground = false) => {
     try {
-      setLoading(true);
+      if (!isBackground && getPersistedAdminUsers().length === 0) {
+        setLoading(true);
+      }
       const res = await fetchAdminUsers();
-      setUsers(res.data || []);
+      const list = res.data || [];
+      setUsers(list);
+      setPersistedAdminUsers(list);
     } catch (err) {
       console.error('Failed to load users:', err);
     } finally {
@@ -38,7 +68,7 @@ export default function UserManagementTable() {
   };
 
   useEffect(() => {
-    loadUsers();
+    loadUsers(getPersistedAdminUsers().length > 0);
   }, []);
 
   const handleRoleChange = async (userId, newRole) => {

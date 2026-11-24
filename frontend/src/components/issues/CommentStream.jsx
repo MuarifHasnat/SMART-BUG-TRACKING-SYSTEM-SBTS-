@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { api } from '../../services/api';
+import { appCache } from '../../services/cache';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { useAuth } from '../../context/AuthContext';
 import { IconMessage, IconClock, IconUser, IconTrash } from '../common/Icons';
+import UserAvatar from '../common/UserAvatar';
 
 const initials = (name = '') =>
   name
@@ -32,22 +34,26 @@ const getAvatarGradient = (name = '') => {
 };
 
 export default function CommentStream({ issueId }) {
-  const [comments, setComments] = useState([]);
+  const cacheKey = `comments_${issueId}`;
+  const cachedComments = appCache.get(cacheKey);
+  const [comments, setComments] = useState(() => (Array.isArray(cachedComments) ? cachedComments : []));
   const [body, setBody] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !Array.isArray(cachedComments) || cachedComments.length === 0);
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState('');
   const echo = useWebSocket();
   const { user } = useAuth();
 
-  const fetchComments = async () => {
+  const fetchComments = async (isBackground = false) => {
     try {
       const result = await api(`/issues/${issueId}/comments`);
-      setComments(result.data || []);
+      const list = result.data || [];
+      appCache.set(cacheKey, list);
+      setComments(list);
       setError('');
     } catch (err) {
-      setError(err.message || 'Failed to load comments');
+      if (!isBackground) setError(err.message || 'Failed to load comments');
     } finally {
       setLoading(false);
     }
@@ -55,8 +61,15 @@ export default function CommentStream({ issueId }) {
 
   // ব্যাকএন্ড থেকে কমেন্ট লোড করা
   useEffect(() => {
-    setLoading(true);
-    fetchComments();
+    const mem = appCache.get(cacheKey);
+    if (Array.isArray(mem) && mem.length > 0) {
+      setComments(mem);
+      setLoading(false);
+      fetchComments(true);
+    } else {
+      setLoading(true);
+      fetchComments(false);
+    }
   }, [issueId]);
 
   // রিয়েল-টাইম WebSocket লিসেনার
@@ -177,13 +190,11 @@ export default function CommentStream({ issueId }) {
             return (
               <article key={comment.id} className="flex gap-3 items-start">
                 {/* Avatar */}
-                <div
-                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-tr ${getAvatarGradient(
-                    authorName
-                  )} text-white text-xs font-bold shadow-2xs mt-0.5`}
-                >
-                  {initials(authorName)}
-                </div>
+                <UserAvatar
+                  user={comment.user}
+                  name={authorName}
+                  className="h-8 w-8 shrink-0 rounded-xl text-xs font-bold shadow-2xs mt-0.5"
+                />
 
                 {/* Comment bubble */}
                 <div className="min-w-0 flex-1 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-subtle">

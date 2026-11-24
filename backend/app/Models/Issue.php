@@ -21,14 +21,39 @@ class Issue extends Model
         'status',
         'priority',
         'story_points',
+        'initial_story_points',
+        'dev_story_points',
         'order_index',
     ];
 
     protected $casts = [
         'status' => IssueStatus::class,
         'story_points' => 'integer',
+        'initial_story_points' => 'integer',
+        'dev_story_points' => 'integer',
         'order_index' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Issue $issue) {
+            // If story_points is explicitly being modified (e.g. burned to 0, or restored to original by Manager)
+            if ($issue->isDirty('story_points')) {
+                return;
+            }
+
+            // Otherwise, initialize or sync story_points from dev revision or initial QA estimate
+            if ($issue->dev_story_points !== null) {
+                if (!$issue->exists || $issue->isDirty('dev_story_points')) {
+                    $issue->story_points = (int) $issue->dev_story_points;
+                }
+            } elseif ($issue->initial_story_points !== null) {
+                if (!$issue->exists || $issue->isDirty('initial_story_points')) {
+                    $issue->story_points = (int) $issue->initial_story_points;
+                }
+            }
+        });
+    }
 
     public function project(): BelongsTo
     {

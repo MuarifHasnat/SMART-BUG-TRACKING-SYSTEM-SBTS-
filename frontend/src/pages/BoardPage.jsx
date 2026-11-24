@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useProject } from '../context/ProjectContext';
 import { useKanban } from '../hooks/useKanban';
@@ -15,7 +15,6 @@ import {
   IconClock,
   IconBug,
   IconUser,
-  IconTeam,
   IconShield,
   IconRefresh,
 } from '../components/common/Icons';
@@ -33,7 +32,7 @@ export default function BoardPage() {
     }
   }, [searchParams, projects, activeProjectId, setActiveProjectId]);
 
-  const { columns, loading, refreshing, moveIssue, createIssue, updateIssue, deleteIssue, refresh } =
+  const { columns, loading, refreshing, error, moveIssue, createIssue, updateIssue, deleteIssue, refresh } =
     useKanban(activeProjectId);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState(null);
@@ -91,12 +90,6 @@ export default function BoardPage() {
 
   // কার্ড মুভ করার সময় রোল-ভিত্তিক নিয়ম চেক (Workflow Rules)
   const handleMoveIssue = (issueId, targetStatus, targetIndex) => {
-    // ১. প্রজেক্ট ম্যানেজার: বোর্ড শুধুমাত্র দেখতে পারবে, কার্ড মুভ সম্পূর্ণ নিষিদ্ধ
-    if (isManager) {
-      alert('⚠️ Manager Notice: The Kanban board is view-only for Project Managers. Please use "Manage Team" to allocate and assign developers.');
-      return;
-    }
-
     // কার্ডের বর্তমান স্ট্যাটাস খুঁজে বের করা
     let currentIssue = null;
     Object.values(columns || {}).forEach((list) => {
@@ -110,26 +103,49 @@ export default function BoardPage() {
       return;
     }
 
-    // ২. ডেভেলপারদের কর্মপরিধি (Developer Workflow Rules):
-    // ডেভেলপার কাজ শুরু করতে পারবে (OPEN -> IN_PROGRESS), কোড শেষ করে রিভিউতে পাঠাতে পারবে (IN_PROGRESS -> IN_REVIEW)।
-    // কিন্তু ডেভেলপার নিজে RESOLVED করতে পারবে না (শুধুমাত্র টেস্টার ভেরিফাই করে RESOLVED করতে পারবে)।
+    // ১. ডেভেলপারদের কর্মপরিধি (Developer Workflow Rules):
+    // শুধুমাত্র যে ডেভেলপার এই ইস্যুতে অ্যাসাইন করা সে-ই মুভ করতে পারবে
     if (isDeveloper) {
+      const assigneeId = Number(currentIssue?.assignee_id || currentIssue?.assignee?.id);
+      if (assigneeId !== Number(user?.id)) {
+        alert('⚠️ Permission Denied: You can only move issues assigned to you.');
+        return;
+      }
       if (targetStatus === 'RESOLVED') {
         alert('⚠️ Role Restriction: Developers cannot resolve issues. Please move to IN REVIEW so QA Testers can verify and mark as Resolved.');
         return;
       }
     }
 
-    // ৩. কিউএ টেস্টারদের কর্মপরিধি (QA Tester Workflow Rules):
-    // টেস্টার কোড ডেভেলপ করে না। টেস্টার রিভিউ কার্ড ভেরিফাই করে RESOLVED করে এবং ফাইনাল চেক করে CLOSED করে।
+    // ২. কিউএ টেস্টারদের কর্মপরিধি (QA Tester Workflow Rules):
+    // টেস্টার অবশ্যই এই প্রজেক্টে অ্যাসাইন থাকতে হবে এবং IN_REVIEW থেকে RESOLVED করতে পারবে
     if (isTester) {
+      const testerAssigned = projects.some((p) => Number(p.id) === Number(activeProjectId));
+      if (!testerAssigned) {
+        alert('⚠️ Permission Denied: You must be assigned to this project to move issues.');
+        return;
+      }
       if (fromStatus !== 'IN_REVIEW' || targetStatus !== 'RESOLVED') {
         alert('⚠️ QA workflow: Testers can only move issues from In Review to Resolved.');
         return;
       }
     }
 
+    // প্রজেক্ট ম্যানেজার এবং এডমিন সমস্ত কলামে যেকোনো ইস্যু মুভ ও রিঅর্ডার করতে পারেন
     moveIssue(issueId, targetStatus, targetIndex);
+  };
+
+  const canDragIssue = (card) => {
+    if (isAdmin || isManager) return true;
+    if (isDeveloper) {
+      const assigneeId = Number(card.assignee_id || card.assignee?.id);
+      return assigneeId === Number(user?.id);
+    }
+    if (isTester) {
+      const testerAssigned = projects.some((p) => Number(p.id) === Number(activeProjectId));
+      return testerAssigned && card.status === 'IN_REVIEW';
+    }
+    return false;
   };
 
   const hasActiveFilters = searchQuery.trim() !== '' || priorityFilter !== 'ALL' || filterMyTasks;
@@ -139,24 +155,68 @@ export default function BoardPage() {
     setFilterMyTasks(false);
   };
 
-  if (loading && totalIssuesCount === 0) {
-    return (
-      <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
-        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
-          <IconClock className="w-5 h-5" />
-        </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Kanban Board for {activeProject?.name || 'Project'}...</p>
-        <span className="text-xs text-slate-400 mt-1">Connecting WebSocket sync & sprint lanes</span>
-      </div>
-    );
-  }
-
   if (!activeProjectId) {
     return (
       <div className="p-8 flex min-h-[60vh] items-center justify-center">
         <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-card">
-          <h2 className="text-base font-bold text-slate-900">No project assigned yet</h2>
-          <p className="mt-2 text-sm text-slate-600">Your Kanban board will appear here after a manager assigns you to a project.</p>
+          <h2 className="text-base font-bold text-slate-900">No project selected</h2>
+          <p className="mt-2 text-sm text-slate-600">Your Kanban board will appear here once an active project is selected.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading && totalIssuesCount === 0) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6 animate-pulse">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="space-y-2">
+            <div className="h-6 w-48 bg-slate-200 rounded-lg" />
+            <div className="h-4 w-72 bg-slate-100 rounded-lg" />
+          </div>
+          <div className="h-9 w-32 bg-slate-200 rounded-xl" />
+        </div>
+        <div className="flex gap-4 overflow-x-auto pb-4 items-start min-h-[500px]">
+          {['Open Issues', 'In Progress', 'In Review', 'Resolved', 'Closed'].map((colTitle, idx) => (
+            <div key={idx} className="flex-1 min-w-[280px] max-w-[320px] rounded-2xl bg-slate-100/80 p-3 space-y-3 border border-slate-200/80">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                <span className="text-xs font-bold text-slate-400">{colTitle}</span>
+                <span className="w-5 h-5 rounded-full bg-slate-200" />
+              </div>
+              {[1, 2, 3].map((card) => (
+                <div key={card} className="p-4 bg-white rounded-xl shadow-2xs border border-slate-200/60 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="h-3 w-16 bg-slate-200 rounded" />
+                    <div className="h-3 w-12 bg-slate-100 rounded-full" />
+                  </div>
+                  <div className="h-4 w-5/6 bg-slate-200 rounded" />
+                  <div className="h-3 w-3/4 bg-slate-100 rounded" />
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="w-6 h-6 rounded-full bg-slate-200" />
+                    <div className="h-3 w-14 bg-slate-100 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error && totalIssuesCount === 0) {
+    return (
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-rose-200 bg-rose-50/80 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">Could not load board issues</h2>
+          <p className="mt-2 text-sm text-slate-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => refresh()}
+            className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition"
+          >
+            Retry Loading Board
+          </button>
         </div>
       </div>
     );
@@ -164,23 +224,9 @@ export default function BoardPage() {
 
   // রোল অনুযায়ী হেডারের অ্যাকশন বাটন তৈরি
   const renderHeaderAction = () => {
-    // Project Manager: কেবল দেখতে পারবে এবং টিম ম্যানেজ করতে পারবে (Create Issue বাটন থাকবে না)
+    // Project Manager: কেবল বোর্ড ম্যানেজ করবে (Create Issue বাটন থাকবে না)
     if (isManager) {
-      return (
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span>Manager (View-Only Board)</span>
-          </span>
-          <Link
-            to="/team"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-card shadow-purple-600/20 transition cursor-pointer"
-          >
-            <IconTeam className="w-4 h-4" />
-            <span>Manage Team</span>
-          </Link>
-        </div>
-      );
+      return null;
     }
 
     if (isTester) {
@@ -227,13 +273,6 @@ export default function BoardPage() {
           <IconPlus className="w-4 h-4" />
           <span>Create Issue</span>
         </button>
-        <Link
-          to="/team"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition cursor-pointer"
-        >
-          <IconTeam className="w-3.5 h-3.5 text-slate-500" />
-          <span>Manage Team</span>
-        </Link>
       </div>
     );
   };
@@ -266,7 +305,7 @@ export default function BoardPage() {
           <div className="leading-relaxed">
             <strong className="font-black tracking-tight">
               {isManager
-                ? 'Project Manager Mode (View-Only)'
+                ? 'Project Manager Workspace'
                 : isTester
                 ? 'QA Tester Workspace'
                 : isDeveloper
@@ -276,7 +315,7 @@ export default function BoardPage() {
             </strong>{' '}
             <span className="opacity-90">
               {isManager
-                ? 'The Kanban board is view-only. You cannot move cards or edit issues. Manage project team & assign developers via "Manage Team".'
+                ? 'You have full management access to organize defect cards, triage sprints, and update workflow status.'
                 : isTester
                 ? 'Review issues submitted to In Review, then move verified issues from In Review to Resolved.'
                 : isDeveloper
@@ -421,9 +460,9 @@ export default function BoardPage() {
             onMoveIssue={handleMoveIssue}
             onSelectIssue={setSelectedIssue}
             onQuickCreate={isTester || isAdmin ? () => setIsModalOpen(true) : null}
-            readOnly={isManager}
-            canDragIssues={!isTester || status === 'IN_REVIEW'}
-            canDropIssues={!isTester || status === 'RESOLVED'}
+            readOnly={false}
+            canDragIssue={canDragIssue}
+            canDropIssues={isAdmin || isManager || (isTester ? status === 'RESOLVED' : status !== 'RESOLVED')}
           />
         ))}
       </div>
@@ -446,7 +485,7 @@ export default function BoardPage() {
         <IssueDetailsDrawer
           issue={selectedIssue}
           onClose={() => setSelectedIssue(null)}
-          readOnly={isManager}
+          readOnly={false}
           onUpdated={(updated) => {
             updateIssue(updated);
             setSelectedIssue(updated);

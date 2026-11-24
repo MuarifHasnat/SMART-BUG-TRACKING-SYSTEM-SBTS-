@@ -51,12 +51,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'The provided credentials are incorrect.'], 422);
         }
 
+        // Clean up previous tokens for this user to keep token lookups instantaneous
+        $user->tokens()->where('name', 'sbts-web')->delete();
+
+        $token = $user->createToken('sbts-web')->plainTextToken;
+
         $user->forceFill([
             'last_login_at' => now(),
             'last_seen_at' => now(),
-        ])->save();
-
-        $token = $user->createToken('sbts-web')->plainTextToken;
+        ])->saveQuietly();
 
         return response()->json([
             'token' => $token,
@@ -79,9 +82,13 @@ class AuthController extends Controller
 
     public function heartbeat(Request $request): JsonResponse
     {
-        $request->user()->forceFill(['last_seen_at' => now()])->save();
+        $user = $request->user();
+        // Throttle DB write: only write to remote DB if last_seen_at is older than 2 minutes
+        if (!$user->last_seen_at || $user->last_seen_at->diffInMinutes(now()) >= 2) {
+            $user->forceFill(['last_seen_at' => now()])->save();
+        }
 
-        return response()->json(['last_seen_at' => $request->user()->last_seen_at?->toIso8601String()]);
+        return response()->json(['last_seen_at' => $user->last_seen_at?->toIso8601String()]);
     }
 
     private function userPayload(User $user): array
@@ -92,6 +99,9 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $role instanceof UserRole ? $role->value : $role,
+            'avatar_url' => $user->avatar_url,
+            'bio' => $user->bio,
+            'phone' => $user->phone,
         ];
     }
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconUser } from '../common/Icons';
+import UserAvatar from '../common/UserAvatar';
 
 const ROLE_BADGE = {
   PROJECT_MANAGER: { label: 'Project Manager', style: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -53,13 +54,12 @@ export default function WorkloadGrid({ workload = [] }) {
             {/* Top: Avatar, Name, Role */}
             <div className="flex items-start justify-between gap-3 mb-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${getAvatarGradient(
-                    user.name
-                  )} text-white flex items-center justify-center text-xs font-bold shadow-xs shrink-0`}
-                >
-                  {initials}
-                </div>
+                <UserAvatar
+                  user={user}
+                  avatarUrl={user.avatar_url}
+                  name={user.name}
+                  className="w-10 h-10 rounded-xl text-xs font-bold shadow-xs shrink-0"
+                />
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 truncate leading-snug group-hover:text-indigo-600 transition-colors">
                     {user.name}

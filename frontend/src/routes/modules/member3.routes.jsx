@@ -4,6 +4,7 @@ import DashboardPage from '../../pages/DashboardPage';
 import AnalyticsPage from '../../pages/AnalyticsPage';
 import TeamPage from '../../pages/TeamPage';
 import SprintPlanningPage from '../../pages/SprintPlanningPage';
+import ProfilePage from '../../pages/ProfilePage';
 
 export const member3Routes = [
   {
@@ -33,5 +34,9 @@ export const member3Routes = [
   {
     path: '/sprint-planning',
     element: <SprintPlanningPage />,
+  },
+  {
+    path: '/profile',
+    element: <ProfilePage />,
   },
 ];

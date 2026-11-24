@@ -6,6 +6,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
+      const token = getToken();
+      if (!token) return null;
       const saved = window.localStorage.getItem('auth_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
@@ -27,6 +29,12 @@ export function AuthProvider({ children }) {
       setUser(null);
       setLoading(false);
       return;
+    }
+
+    // Fast-path: if user profile is already present from login, unblock rendering immediately (0ms wait)
+    const savedProfile = window.localStorage.getItem('auth_user');
+    if (savedProfile) {
+      setLoading(false);
     }
 
     authApi.me()
@@ -56,7 +64,7 @@ export function AuthProvider({ children }) {
         try {
           const saved = window.localStorage.getItem('auth_user');
           if (saved) setUser(JSON.parse(saved));
-        } catch {}
+        } catch { }
       }
     };
     window.addEventListener('sbts:auth-change', handleAuthChange);
@@ -75,16 +83,15 @@ export function AuthProvider({ children }) {
         fetch(apiUrl('/api/auth/heartbeat'), {
           method: 'POST',
           headers: { Accept: 'application/json', Authorization: `Bearer ${getToken()}` },
-        }).catch(() => {});
+        }).catch(() => { });
       }
     };
 
-    sendHeartbeat();
-    const interval = window.setInterval(sendHeartbeat, 60_000);
-    document.addEventListener('visibilitychange', sendHeartbeat);
+    const initialTimeout = window.setTimeout(sendHeartbeat, 15_000);
+    const interval = window.setInterval(sendHeartbeat, 180_000);
     return () => {
+      window.clearTimeout(initialTimeout);
       window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', sendHeartbeat);
     };
   }, [user]);
 
@@ -134,7 +141,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      authApi.logout().catch(() => {});
+      authApi.logout().catch(() => { });
     } catch {
       /* Clear local auth even if the server is unreachable. */
     } finally {
@@ -147,9 +154,17 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const updateUser = useCallback((updatedUserData) => {
+    setUser((prev) => {
+      const merged = { ...prev, ...updatedUserData };
+      window.localStorage.setItem('auth_user', JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, loginWithToken, register, logout, authenticated: Boolean(user) }),
-    [user, loading, login, loginWithToken, register, logout]
+    () => ({ user, loading, login, loginWithToken, register, logout, updateUser, authenticated: Boolean(user && getToken()) }),
+    [user, loading, login, loginWithToken, register, logout, updateUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

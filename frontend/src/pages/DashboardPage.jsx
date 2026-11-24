@@ -7,8 +7,8 @@ import WorkloadGrid from '../components/dashboard/WorkloadGrid';
 import ExportPdfButton from '../components/analytics/ExportPdfButton';
 import ExportCsvButton from '../components/analytics/ExportCsvButton';
 import SeverityBreakdownChart from '../components/analytics/SeverityBreakdownChart';
-import SystemDiagnosticsModal from '../components/devops/SystemDiagnosticsModal';
 import IssueDetailsDrawer from '../components/issues/IssueDetailsDrawer';
+import UserAvatar from '../components/common/UserAvatar';
 import { fetchDashboard } from '../services/analyticsService';
 import { appCache } from '../services/cache';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +21,7 @@ import {
   IconBug,
   IconSparkles,
   IconArrowLeft,
+  IconPlus,
 } from '../components/common/Icons';
 
 const PRIORITY_BADGE = {
@@ -38,56 +39,151 @@ const STATUS_PILL = {
   CLOSED: 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
+const getPersistedDashboard = (projectId) => {
+  if (!projectId) return null;
+  const memoryData = appCache.get(`dashboard_${projectId}`);
+  if (memoryData) return memoryData;
+  try {
+    const raw = localStorage.getItem(`sbts_dashboard_${projectId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed) {
+        appCache.set(`dashboard_${projectId}`, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+const setPersistedDashboard = (projectId, payload) => {
+  if (!projectId || !payload) return;
+  appCache.set(`dashboard_${projectId}`, payload);
+  try {
+    localStorage.setItem(`sbts_dashboard_${projectId}`, JSON.stringify(payload));
+  } catch {}
+};
+
 export default function DashboardPage() {
   const { activeProjectId, activeProject } = useProject();
   const { user } = useAuth();
   const role = typeof user?.role === 'string' ? user.role : user?.role?.value;
   const canViewTeamAccounts = ['ADMIN', 'PROJECT_MANAGER'].includes(role);
 
-  const cachedData = activeProjectId ? appCache.get(`dashboard_${activeProjectId}`) : null;
+  const cachedData = getPersistedDashboard(activeProjectId);
   const [data, setData] = useState(() => cachedData || null);
-  const [loading, setLoading] = useState(!cachedData);
+  const [loading, setLoading] = useState(Boolean(activeProjectId && !cachedData));
+  const [error, setError] = useState(null);
   const [selectedIssue, setSelectedIssue] = useState(null);
-  const [showDiagnosticsModal, setShowDiagnosticsModal] = useState(false);
 
   const loadData = useCallback(async (isBackground = false) => {
-    if (!activeProjectId) return;
-    const currentCached = appCache.get(`dashboard_${activeProjectId}`);
+    if (!activeProjectId) {
+      setLoading(false);
+      return;
+    }
+    const currentCached = getPersistedDashboard(activeProjectId);
     if (!isBackground && !currentCached) {
       setLoading(true);
     }
+    setError(null);
     try {
       const res = await fetchDashboard(activeProjectId);
       setData(res);
-      appCache.set(`dashboard_${activeProjectId}`, res);
+      setPersistedDashboard(activeProjectId, res);
     } catch (err) {
       console.error('Failed to load dashboard:', err);
+      if (!isBackground) {
+        setError(err.message || 'Failed to fetch dashboard data');
+      }
     } finally {
       setLoading(false);
     }
   }, [activeProjectId]);
 
   useEffect(() => {
-    if (!activeProjectId) return;
-    const cached = appCache.get(`dashboard_${activeProjectId}`);
+    if (!activeProjectId) {
+      setLoading(false);
+      return;
+    }
+    const cached = getPersistedDashboard(activeProjectId);
     if (cached) {
       setData(cached);
       setLoading(false);
       loadData(true);
     } else {
-      setData(null);
       loadData(false);
     }
   }, [activeProjectId, loadData]);
 
-  if (loading) {
+  if (!activeProjectId) {
     return (
-      <div className="p-8 flex flex-col items-center justify-center min-h-[60vh] text-slate-500 font-medium">
-        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center animate-spin mb-3">
-          <IconClock className="w-5 h-5" />
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">No project selected</h2>
+          <p className="mt-2 text-sm text-slate-600">Please select an active project to view the executive dashboard metrics.</p>
         </div>
-        <p className="text-sm font-semibold text-slate-700">Loading Executive Dashboard...</p>
-        <span className="text-xs text-slate-400 mt-1">Fetching real-time sprint data & metrics</span>
+      </div>
+    );
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-pulse">
+        <WorkspaceHeader
+          title={`${activeProject?.name || 'Executive'} · Dashboard`}
+          subtitle="Loading real-time executive dashboard metrics..."
+        />
+        {/* Metric Cards Skeleton */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="h-24 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-card flex flex-col justify-between">
+              <div className="h-3 w-16 bg-slate-100 rounded" />
+              <div className="h-6 w-10 bg-slate-200 rounded" />
+            </div>
+          ))}
+        </div>
+        {/* Charts & Breakdown Skeleton */}
+        <div className="h-44 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-card flex flex-col justify-between">
+          <div className="h-4 w-40 bg-slate-100 rounded" />
+          <div className="h-16 w-full bg-slate-50 rounded-xl" />
+        </div>
+        {/* Recent & Stream Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="h-64 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-card flex flex-col justify-between">
+            <div className="h-4 w-28 bg-slate-100 rounded" />
+            <div className="space-y-3">
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+            </div>
+          </div>
+          <div className="h-64 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-card flex flex-col justify-between">
+            <div className="h-4 w-28 bg-slate-100 rounded" />
+            <div className="space-y-3">
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+              <div className="h-10 w-full bg-slate-50 rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="p-8 flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-rose-200 bg-rose-50/80 p-6 text-center shadow-card">
+          <h2 className="text-base font-bold text-slate-900">Could not load dashboard</h2>
+          <p className="mt-2 text-sm text-slate-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadData(false)}
+            className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition"
+          >
+            Retry Loading Dashboard
+          </button>
+        </div>
       </div>
     );
   }
@@ -105,15 +201,6 @@ export default function DashboardPage() {
         subtitle={`Sprint metrics, workload distribution & real-time activity stream for ${activeProject?.name || 'Active Project'} (${activeProject?.key || 'PROJ'})`}
         action={
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setShowDiagnosticsModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-indigo-200/80 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 transition cursor-pointer shadow-2xs"
-              title="Inspect live Supabase PostgreSQL and server diagnostics"
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>DevOps Diagnostics</span>
-            </button>
             <ExportCsvButton projectId={activeProjectId} />
             <ExportPdfButton projectId={activeProjectId} />
           </div>
@@ -181,12 +268,12 @@ export default function DashboardPage() {
                           {issue.status?.replace('_', ' ')}
                         </span>
                         {issue.assignee ? (
-                          <div
-                            className="w-6 h-6 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center text-[10px] font-bold"
-                            title={issue.assignee.name}
-                          >
-                            {issue.assignee.initials || 'U'}
-                          </div>
+                          <UserAvatar
+                            user={issue.assignee}
+                            name={issue.assignee.name}
+                            className="w-6 h-6 rounded-full text-[10px]"
+                            showTooltip
+                          />
                         ) : (
                           <div className="w-6 h-6 rounded-full border border-dashed border-slate-300 flex items-center justify-center text-[9px] text-slate-400">
                             —
@@ -226,9 +313,11 @@ export default function DashboardPage() {
                   key={item.id}
                   className="flex items-start gap-3 text-xs p-2.5 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-100"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center font-bold text-[10px] text-white shrink-0 shadow-2xs mt-0.5">
-                    {item.initials || 'U'}
-                  </div>
+                  <UserAvatar
+                    avatarUrl={item.avatar_url}
+                    name={item.user_name}
+                    className="w-8 h-8 rounded-xl font-bold text-[10px] text-white shrink-0 shadow-2xs mt-0.5"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-slate-700 leading-relaxed">
                       <strong className="text-slate-900 font-bold">{item.user_name}</strong>{' '}
@@ -271,12 +360,6 @@ export default function DashboardPage() {
           onUpdated={() => loadData()}
         />
       )}
-
-      {/* DevOps System Diagnostics Modal */}
-      <SystemDiagnosticsModal
-        isOpen={showDiagnosticsModal}
-        onClose={() => setShowDiagnosticsModal(false)}
-      />
     </div>
   );
 }

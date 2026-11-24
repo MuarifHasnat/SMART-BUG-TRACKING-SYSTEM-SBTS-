@@ -64,9 +64,34 @@ export const flattenColumns = (columns) => {
   return Object.values(columns || {}).flat();
 };
 
-export const useKanban = (projectId = 1) => {
-  // SWR: Initialize state immediately from memory cache if available for instant 0ms rendering
-  const cachedIssues = projectId ? appCache.get(`issues_${projectId}`) : null;
+const getPersistedIssues = (projectId) => {
+  if (!projectId) return null;
+  const memoryData = appCache.get(`issues_${projectId}`);
+  if (Array.isArray(memoryData)) return memoryData;
+  try {
+    const raw = localStorage.getItem(`sbts_issues_${projectId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        appCache.set(`issues_${projectId}`, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+  return null;
+};
+
+const setPersistedIssues = (projectId, list) => {
+  if (!projectId || !Array.isArray(list)) return;
+  appCache.set(`issues_${projectId}`, list);
+  try {
+    localStorage.setItem(`sbts_issues_${projectId}`, JSON.stringify(list));
+  } catch {}
+};
+
+export const useKanban = (projectId) => {
+  // SWR: Initialize state immediately from memory or local storage for instant 0ms rendering
+  const cachedIssues = getPersistedIssues(projectId);
   const hasCached = Array.isArray(cachedIssues);
 
   const [columns, setColumns] = useState(() => {
@@ -74,9 +99,10 @@ export const useKanban = (projectId = 1) => {
     return DEFAULT_COLUMNS;
   });
 
-  // Only show full loading spinner if we don't have any data in memory yet
-  const [loading, setLoading] = useState(!hasCached);
+  // Only show full loading if we have zero cached data
+  const [loading, setLoading] = useState(Boolean(projectId && !hasCached));
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const echo = useWebSocket();
 
   // ১. ব্যাকএন্ড থেকে ইস্যু বা বাগ লোড করার ফাংশন
@@ -88,7 +114,7 @@ export const useKanban = (projectId = 1) => {
       return;
     }
 
-    const currentCached = appCache.get(`issues_${projectId}`);
+    const currentCached = getPersistedIssues(projectId);
     const hasData = Array.isArray(currentCached);
 
     if (!isBackground && !hasData) {
@@ -96,17 +122,21 @@ export const useKanban = (projectId = 1) => {
     } else {
       setRefreshing(true);
     }
+    setError(null);
 
     try {
       const result = await api(`/issues?project_id=${projectId}`);
       const rawList = Array.isArray(result) ? result : (result.data || []);
       const grouped = groupIssues(rawList);
 
-      // Save to shared in-memory cache for all other feature tabs
-      appCache.set(`issues_${projectId}`, rawList);
+      // Save to shared in-memory and disk cache for instant reuse across tabs & reloads
+      setPersistedIssues(projectId, rawList);
       setColumns(grouped);
     } catch (err) {
       console.error('Failed to fetch issues:', err);
+      if (!isBackground) {
+        setError(err.message || 'Failed to load Kanban board issues');
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -121,11 +151,11 @@ export const useKanban = (projectId = 1) => {
       setRefreshing(false);
       return;
     }
-    const cached = appCache.get(`issues_${projectId}`);
+    const cached = getPersistedIssues(projectId);
     if (Array.isArray(cached)) {
       setColumns(groupIssues(cached));
       setLoading(false);
-      // Revalidate in background silently
+      // Revalidate in background silently without blocking the user
       fetchIssues(true);
     } else {
       fetchIssues(false);
@@ -166,7 +196,7 @@ export const useKanban = (projectId = 1) => {
         }
 
         const nextColumns = { ...next };
-        appCache.set(`issues_${projectId}`, flattenColumns(nextColumns));
+        setPersistedIssues(projectId, flattenColumns(nextColumns));
         return nextColumns;
       });
     });
@@ -199,7 +229,9 @@ export const useKanban = (projectId = 1) => {
       }
 
       const nextColumns = { ...next };
-      appCache.set(`issues_${projectId}`, flattenColumns(nextColumns));
+      setPersistedIssues(projectId, flattenColumns(nextColumns));
+      appCache.delete(`dashboard_${projectId}`);
+      appCache.delete(`burndown_${projectId}`);
       return nextColumns;
     });
 
@@ -242,48 +274,56 @@ export const useKanban = (projectId = 1) => {
         ...prev,
         OPEN: [...(prev.OPEN || []), newIssue],
       };
-      appCache.set(`issues_${projectId}`, flattenColumns(next));
+      setPersistedIssues(projectId, flattenColumns(next));
+      appCache.delete(`dashboard_${projectId}`);
+      appCache.delete(`burndown_${projectId}`);
       return next;
     });
 
     // Post to backend
     try {
-      const savedData = await api('/issues', {
-        method: 'POST',
-        body: JSON.stringify({
-          project_id: projectId,
-          title: issueData.title,
-          description: issueData.description || '',
-          priority: issueData.priority || 'MEDIUM',
-          assignee_id: issueData.assignee_id || null,
-          assignee: issueData.assignee,
-          story_points: issueData.story_points || 1,
-          status: 'OPEN',
-        }),
-      });
+      let savedData;
+      if (issueData.file) {
+        const form = new FormData();
+        form.append('project_id', projectId);
+        form.append('title', issueData.title);
+        form.append('description', issueData.description || '');
+        form.append('priority', issueData.priority || 'MEDIUM');
+        form.append('status', 'OPEN');
+        if (issueData.assignee_id) form.append('assignee_id', issueData.assignee_id);
+        if (issueData.assignee) form.append('assignee', issueData.assignee);
+        if (issueData.story_points) form.append('story_points', issueData.story_points);
+        form.append('file', issueData.file);
+
+        savedData = await api('/issues', {
+          method: 'POST',
+          body: form,
+        });
+      } else {
+        savedData = await api('/issues', {
+          method: 'POST',
+          body: JSON.stringify({
+            project_id: projectId,
+            title: issueData.title,
+            description: issueData.description || '',
+            priority: issueData.priority || 'MEDIUM',
+            assignee_id: issueData.assignee_id || null,
+            assignee: issueData.assignee,
+            story_points: issueData.story_points || 1,
+            status: 'OPEN',
+          }),
+        });
+      }
 
       // Update with server ID if returned
       const serverIssue = savedData?.data;
       if (serverIssue?.id) {
-        if (issueData.file) {
-          try {
-            const form = new FormData();
-            form.append('file', issueData.file);
-            await api(`/issues/${serverIssue.id}/attachments`, {
-              method: 'POST',
-              body: form,
-            });
-          } catch (fileErr) {
-            console.error('Failed to upload attachment during issue creation:', fileErr);
-          }
-        }
-
         setColumns((prev) => {
           const next = {
             ...prev,
             OPEN: prev.OPEN.map((item) => (item.id === tempId ? { ...serverIssue, status: 'OPEN' } : item)),
           };
-          appCache.set(`issues_${projectId}`, flattenColumns(next));
+          setPersistedIssues(projectId, flattenColumns(next));
           return next;
         });
       }
@@ -304,7 +344,9 @@ export const useKanban = (projectId = 1) => {
       if (!next[status]) next[status] = [];
       const position = Math.min(updatedIssue.order_index ?? next[status].length, next[status].length);
       next[status].splice(position, 0, { ...updatedIssue, status });
-      appCache.set(`issues_${projectId}`, flattenColumns(next));
+      setPersistedIssues(projectId, flattenColumns(next));
+      appCache.delete(`dashboard_${projectId}`);
+      appCache.delete(`burndown_${projectId}`);
       return next;
     });
   };
@@ -316,7 +358,9 @@ export const useKanban = (projectId = 1) => {
       Object.keys(previous).forEach((status) => {
         next[status] = (previous[status] || []).filter((item) => item.id !== issueId);
       });
-      appCache.set(`issues_${projectId}`, flattenColumns(next));
+      setPersistedIssues(projectId, flattenColumns(next));
+      appCache.delete(`dashboard_${projectId}`);
+      appCache.delete(`burndown_${projectId}`);
       return next;
     });
 
@@ -332,6 +376,7 @@ export const useKanban = (projectId = 1) => {
     columns,
     loading,
     refreshing,
+    error,
     moveIssue,
     createIssue,
     updateIssue,

@@ -42,6 +42,7 @@ export const KanbanColumn = ({
   onSelectIssue,
   onQuickCreate,
   readOnly = false,
+  canDragIssue,
   canDragIssues = true,
   canDropIssues = true,
 }) => {
@@ -142,7 +143,7 @@ export const KanbanColumn = ({
               issue={issue}
               onSelect={onSelectIssue}
               readOnly={readOnly}
-              canDrag={canDragIssues}
+              canDrag={typeof canDragIssue === 'function' ? canDragIssue(issue) : canDragIssues}
             />
           ))
         )}

@@ -79,16 +79,30 @@ def ensure_cloudflared():
     """Check or download portable cloudflared binary."""
     os.makedirs(TOOLS_DIR, exist_ok=True)
     if os.path.exists(CLOUDFLARED_EXE):
-        return CLOUDFLARED_EXE
+        if os.path.getsize(CLOUDFLARED_EXE) > 25 * 1024 * 1024:
+            return CLOUDFLARED_EXE
+        try:
+            os.remove(CLOUDFLARED_EXE)
+        except Exception:
+            return None
 
-    print(f"{CYAN}Downloading portable cloudflared tunnel agent (~40MB)...{RESET}")
+    print(f"{CYAN}Checking cloudflared tunnel agent...{RESET}")
     url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
     try:
+        import socket
+        socket.setdefaulttimeout(8)
         urllib.request.urlretrieve(url, CLOUDFLARED_EXE)
-        print(f"{GREEN}cloudflared downloaded successfully.{RESET}")
-        return CLOUDFLARED_EXE
+        if os.path.exists(CLOUDFLARED_EXE) and os.path.getsize(CLOUDFLARED_EXE) > 25 * 1024 * 1024:
+            print(f"{GREEN}cloudflared downloaded successfully.{RESET}")
+            return CLOUDFLARED_EXE
+        else:
+            try:
+                os.remove(CLOUDFLARED_EXE)
+            except Exception:
+                pass
+            return None
     except Exception as e:
-        print(f"{YELLOW}Could not auto-download cloudflared: {e}{RESET}")
+        print(f"{YELLOW}Tunnel agent download skipped ({e}). Running locally.{RESET}")
         return None
 
 def setup_backend_environment():
@@ -113,8 +127,24 @@ def setup_backend_environment():
             subprocess.run(['php', 'artisan', 'key:generate', '--force'], cwd=BACKEND_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def start_backend():
-    """Start Laravel artisan serve process on port 8000."""
-    cmd = ['php', 'artisan', 'serve', '--host=127.0.0.1', '--port=8000']
+    """Start Laravel artisan serve process on port 8000 with multiple workers."""
+    env = os.environ.copy()
+    env['PHP_CLI_SERVER_WORKERS'] = '4'
+    cmd = ['php', 'artisan', 'serve', '--host=127.0.0.1', '--port=8000', '--no-reload']
+    p = subprocess.Popen(
+        cmd,
+        cwd=BACKEND_DIR,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        shell=False
+    )
+    processes.append(p)
+    return p
+
+def start_reverb():
+    """Start Laravel Reverb WebSocket server on port 8080."""
+    cmd = ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
     p = subprocess.Popen(
         cmd,
         cwd=BACKEND_DIR,
@@ -140,62 +170,68 @@ def start_frontend():
 
 def start_tunnel():
     """Start Cloudflare tunnel or fallback SSH tunnel and return public URL."""
-    cf_exe = ensure_cloudflared()
     live_url = None
 
-    if os.path.exists(TUNNEL_LOG):
-        try:
-            os.remove(TUNNEL_LOG)
-        except Exception:
-            pass
+    try:
+        cf_exe = ensure_cloudflared()
+        if os.path.exists(TUNNEL_LOG):
+            try:
+                os.remove(TUNNEL_LOG)
+            except Exception:
+                pass
 
-    if cf_exe and os.path.exists(cf_exe):
-        cmd = [cf_exe, 'tunnel', '--url', 'http://127.0.0.1:5173', '--logfile', TUNNEL_LOG]
-        p = subprocess.Popen(
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
-        processes.append(p)
+        if cf_exe and os.path.exists(cf_exe):
+            cmd = [cf_exe, 'tunnel', '--url', 'http://127.0.0.1:5173', '--logfile', TUNNEL_LOG]
+            p = subprocess.Popen(
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+            processes.append(p)
 
-        # Wait for the trycloudflare URL to be written into tunnel.log
-        start_time = time.time()
-        while time.time() - start_time < 20:
-            time.sleep(0.4)
-            if os.path.exists(TUNNEL_LOG):
-                try:
-                    with open(TUNNEL_LOG, 'r', errors='ignore') as f:
-                        content = f.read()
-                    match = re.search(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com', content)
-                    if match:
-                        live_url = match.group(0)
-                        break
-                except Exception:
-                    pass
+            # Wait for the trycloudflare URL to be written into tunnel.log
+            start_time = time.time()
+            while time.time() - start_time < 20:
+                time.sleep(0.4)
+                if os.path.exists(TUNNEL_LOG):
+                    try:
+                        with open(TUNNEL_LOG, 'r', errors='ignore') as f:
+                            content = f.read()
+                        match = re.search(r'https://[a-zA-Z0-9-]+\.trycloudflare\.com', content)
+                        if match:
+                            live_url = match.group(0)
+                            break
+                    except Exception:
+                        pass
+    except Exception as e:
+        print(f"{YELLOW}[!] Cloudflare tunnel init skipped: {e}{RESET}")
 
     # Fallback to Pinggy SSH tunnel if cloudflare didn't return URL
     if not live_url:
-        print(f"{YELLOW}Switching to SSH Pinggy fallback tunnel...{RESET}")
-        cmd = ['ssh', '-p', '443', '-R0:localhost:5173', '-o', 'StrictHostKeyChecking=no', '-o', 'ServerAliveInterval=30', 'a.pinggy.io']
-        p = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding='utf-8',
-            errors='replace'
-        )
-        processes.append(p)
-        start_time = time.time()
-        while time.time() - start_time < 15:
-            line = p.stdout.readline()
-            if not line:
-                time.sleep(0.1)
-                continue
-            match = re.search(r'https://[a-zA-Z0-9-]+\.(?:a\.free\.pinggy\.link|pinggy\.link)', line)
-            if match:
-                live_url = match.group(0)
-                break
+        try:
+            print(f"{YELLOW}Switching to SSH Pinggy fallback tunnel...{RESET}")
+            cmd = ['ssh', '-p', '443', '-R0:localhost:5173', '-o', 'StrictHostKeyChecking=no', '-o', 'ServerAliveInterval=30', 'a.pinggy.io']
+            p = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding='utf-8',
+                errors='replace'
+            )
+            processes.append(p)
+            start_time = time.time()
+            while time.time() - start_time < 15:
+                line = p.stdout.readline()
+                if not line:
+                    time.sleep(0.1)
+                    continue
+                match = re.search(r'https://[a-zA-Z0-9-]+\.(?:a\.free\.pinggy\.link|pinggy\.link)', line)
+                if match:
+                    live_url = match.group(0)
+                    break
+        except Exception as e:
+            print(f"{YELLOW}[!] Fallback tunnel unavailable: {e}{RESET}")
 
     return live_url
 
@@ -223,6 +259,9 @@ def display_dashboard(live_url, lan_ip):
     print(f"  {BOLD}[*] BACKEND API SERVER:{RESET}")
     print(f"      -->  {DIM}http://127.0.0.1:8000 (Laravel + Supabase PostgreSQL Active){RESET}\n")
 
+    print(f"  {BOLD}[*] REVERB WEBSOCKET SERVER:{RESET}")
+    print(f"      -->  {DIM}ws://127.0.0.1:8080 (Real-time Broadcast Active){RESET}\n")
+
     print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
     print(f"{BOLD}  DEMO LOGIN CREDENTIALS (Pre-seeded test accounts):                              {RESET}")
     print(f"{BOLD}-----------------------------------------------------------------------------------{RESET}")
@@ -245,12 +284,17 @@ def main():
 
     # 2. Start Backend
     print(f"{CYAN}Starting Laravel Backend (Port 8000)...{RESET}")
-    start_backend()
+    backend_proc = start_backend()
+    time.sleep(1)
+
+    # 2b. Start Reverb WebSocket Server
+    print(f"{CYAN}Starting Laravel Reverb WebSocket Server (Port 8080)...{RESET}")
+    reverb_proc = start_reverb()
     time.sleep(1)
 
     # 3. Start Frontend
     print(f"{CYAN}Starting React + Vite Frontend (Port 5173)...{RESET}")
-    start_frontend()
+    frontend_proc = start_frontend()
     time.sleep(2)
 
     # 4. Detect LAN IP
@@ -263,10 +307,19 @@ def main():
     # 6. Display Dashboard
     display_dashboard(live_url, lan_ip)
 
-    # Keep alive until Ctrl+C
+    # Keep alive until Ctrl+C with active crash watchdog & auto-restart
     try:
         while True:
-            time.sleep(1)
+            time.sleep(3)
+            # 1. Watchdog: Auto-restart Backend if exited
+            if backend_proc.poll() is not None:
+                backend_proc = start_backend()
+            # 2. Watchdog: Auto-restart Reverb if exited
+            if reverb_proc.poll() is not None:
+                reverb_proc = start_reverb()
+            # 3. Watchdog: Auto-restart Frontend if exited
+            if frontend_proc.poll() is not None:
+                frontend_proc = start_frontend()
     except KeyboardInterrupt:
         pass
 

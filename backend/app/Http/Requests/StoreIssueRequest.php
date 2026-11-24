@@ -21,9 +21,12 @@ class StoreIssueRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'status' => ['sometimes', new Enum(IssueStatus::class)],
             'priority' => ['required', 'in:LOW,MEDIUM,HIGH,CRITICAL'],
-            'story_points' => ['nullable', 'integer', 'min:1'],
+            'story_points' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'initial_story_points' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'dev_story_points' => ['nullable', 'integer', 'min:0', 'max:100'],
             'assignee_id' => ['nullable', 'exists:users,id'],
             'assignee' => ['nullable'],
+            'file' => ['nullable', 'file', 'max:10240'],
         ];
     }
 }

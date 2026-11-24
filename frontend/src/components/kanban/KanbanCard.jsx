@@ -1,5 +1,6 @@
 import React from 'react';
 import { IconAlertTriangle, IconSparkles } from '../common/Icons';
+import UserAvatar from '../common/UserAvatar';
 
 // প্রায়োরিটি ভিত্তিক বর্ডার এবং ব্যাজ স্টাইল
 const PRIORITY_STYLES = {
@@ -91,13 +92,11 @@ export const KanbanCard = ({ issue, onSelect, readOnly = false, canDrag = !readO
       <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
         {/* Assignee Avatar & Name */}
         <div className="flex items-center gap-1.5 min-w-0" title={`Assigned to: ${assigneeName}`}>
-          <div
-            className={`h-5 w-5 rounded-full bg-gradient-to-tr ${getAvatarGradient(
-              assigneeName
-            )} text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs`}
-          >
-            {assigneeInitial}
-          </div>
+          <UserAvatar
+            user={issue.assignee}
+            name={assigneeName}
+            className="h-5 w-5 rounded-full text-[9px]"
+          />
           <span className="text-[11px] text-slate-600 font-medium truncate max-w-[110px]">
             {assigneeName}
           </span>
@@ -105,8 +104,22 @@ export const KanbanCard = ({ issue, onSelect, readOnly = false, canDrag = !readO
 
         {/* Story Points Badge */}
         {issue.story_points !== undefined && (
-          <span className="inline-flex items-center text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80">
-            {issue.story_points} SP
+          <span
+            className={`inline-flex items-center text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+              issue.dev_story_points && issue.initial_story_points && Number(issue.dev_story_points) !== Number(issue.initial_story_points)
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-slate-100 text-slate-600 border-slate-200/80'
+            }`}
+            title={
+              issue.dev_story_points && issue.initial_story_points && Number(issue.dev_story_points) !== Number(issue.initial_story_points)
+                ? `Revised: QA ${issue.initial_story_points} SP → Dev ${issue.dev_story_points} SP (Final: ${issue.story_points} SP)`
+                : `Story Points: ${issue.story_points} SP`
+            }
+          >
+            <span>{issue.story_points} SP</span>
+            {issue.dev_story_points && issue.initial_story_points && Number(issue.dev_story_points) !== Number(issue.initial_story_points) && (
+              <span className="ml-1 text-[8px] text-amber-600 font-black">★</span>
+            )}
           </span>
         )}
       </div>

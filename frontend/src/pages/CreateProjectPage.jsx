@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProject } from '../context/ProjectContext';
 import { IconBug, IconClock, IconChevronRight, IconArrowLeft } from '../components/common/Icons';
-import { apiUrl, getToken } from '../services/api';
+import { apiUrl, getToken, api } from '../services/api';
 
 export default function CreateProjectPage() {
   const navigate = useNavigate();
@@ -10,6 +10,7 @@ export default function CreateProjectPage() {
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
+  const [repositoryUrl, setRepositoryUrl] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const token = getToken();
@@ -45,25 +46,20 @@ export default function CreateProjectPage() {
     const token = getToken();
 
     try {
-      const res = await fetch(apiUrl('/api/projects'), {
+      const result = await api('/projects', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ name, key, description }),
+        body: JSON.stringify({
+          name: name.trim(),
+          key: key.trim().toUpperCase(),
+          description: description.trim() || null,
+          repository_url: repositoryUrl.trim() || null,
+        }),
       });
-
-      const result = await res.json();
-      if (!res.ok) {
-        throw new Error(result.message || 'Could not create project.');
-      }
 
       const createdProject = result.data;
       localStorage.setItem('active_project_id', createdProject.id);
       if (setActiveProjectId) setActiveProjectId(createdProject.id);
-      if (refreshProjects) refreshProjects();
+      if (refreshProjects) await refreshProjects();
 
       navigate(
         `/onboarding/team?project_id=${createdProject.id}&project_name=${encodeURIComponent(
@@ -71,7 +67,7 @@ export default function CreateProjectPage() {
         )}`
       );
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Could not create project.');
     } finally {
       setLoading(false);
     }
@@ -103,7 +99,7 @@ export default function CreateProjectPage() {
             <span>Project Initialization</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Create Your First Project
+            Create New Project
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Projects hold your Kanban board, sprint issues, and developer assignments.
@@ -149,6 +145,23 @@ export default function CreateProjectPage() {
               onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               className="w-36 px-3.5 py-2 text-xs font-bold uppercase tracking-wider border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white font-mono transition"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+              <span>GitHub Repository Link (Clone URL)</span>
+              <span className="text-[10px] text-slate-400 font-normal">Optional</span>
+            </label>
+            <input
+              type="url"
+              placeholder="e.g. https://github.com/organization/repo.git"
+              value={repositoryUrl}
+              onChange={(e) => setRepositoryUrl(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white font-mono transition"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">
+              Developers and QA testers will 1-click clone this repo to start development & testing.
+            </p>
           </div>
 
           <div>

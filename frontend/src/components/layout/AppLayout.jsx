@@ -2,7 +2,11 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useProject } from '../../context/ProjectContext';
+import { resolveAvatarUrl } from '../../services/api';
 import NotificationDropdown from '../common/NotificationDropdown';
+import UserAvatar from '../common/UserAvatar';
+import ProjectSwitcher from '../common/ProjectSwitcher';
+import CreateProjectModal from '../project/CreateProjectModal';
 import {
   IconDashboard,
   IconKanban,
@@ -18,6 +22,7 @@ import {
   IconChevronRight,
   IconBug,
   IconShield,
+  IconUser,
 } from '../common/Icons';
 
 const NAV_ITEMS = [
@@ -27,6 +32,7 @@ const NAV_ITEMS = [
   { path: '/analytics', label: 'Sprint Analytics', icon: IconAnalytics },
   { path: '/sprint', label: 'Sprint Planning', icon: IconSprint },
   { path: '/team', label: 'Team & Roles', icon: IconTeam },
+  { path: '/profile', label: 'My Profile', icon: IconUser },
 ];
 
 const ROLE_BADGE = {
@@ -44,6 +50,7 @@ export default function AppLayout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assignedProjectsOpen, setAssignedProjectsOpen] = useState(false);
+  const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -60,6 +67,7 @@ export default function AppLayout({ children }) {
   };
 
   const role = typeof user?.role === 'string' ? user.role : (user?.role?.value || 'DEVELOPER');
+  const canCreateProject = ['ADMIN', 'PROJECT_MANAGER'].includes(role);
   const roleInfo = ROLE_BADGE[role] || {
     label: typeof role === 'string' ? role.replace('_', ' ') : 'User',
     color: 'bg-slate-100 text-slate-700 border-slate-200',
@@ -68,6 +76,9 @@ export default function AppLayout({ children }) {
   const initials = typeof user?.name === 'string' && user.name.trim()
     ? user.name.split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
+
+  const [avatarError, setAvatarError] = useState(false);
+  const resolvedAvatar = resolveAvatarUrl(user?.avatar_url);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-50 font-sans">
@@ -111,22 +122,43 @@ export default function AppLayout({ children }) {
           </button>
         </div>
 
-        {/* Project Context Box */}
-        {role === 'QA_TESTER' && !sidebarCollapsed && (
-          <div className="mx-3 my-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <button type="button" onClick={() => setAssignedProjectsOpen((open) => !open)} className="flex w-full items-center justify-between text-left text-[10px] font-bold uppercase tracking-wider text-slate-500" aria-expanded={assignedProjectsOpen}>
-              <span>Assigned Projects</span>
-              <span aria-hidden="true">{assignedProjectsOpen ? '▴' : '▾'}</span>
-            </button>
-            {assignedProjectsOpen && (projects.length ? (
-              <div className="mt-2">
-                {projects.map((project) => (
-                  <button key={project.id} type="button" onClick={() => { setActiveProjectId(project.id); setMobileMenuOpen(false); }} className="mb-1 block w-full truncate rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700" title={project.name}>
-                    {project.key} · {project.name}
-                  </button>
-                ))}
-              </div>
-            ) : <p className="mt-2 text-xs text-slate-500">No projects assigned</p>)}
+        {/* Project Switcher in Sidebar (Visible for ALL Workspace Members) */}
+        {!sidebarCollapsed && (
+          <div className="mx-3 my-3">
+            <ProjectSwitcher
+              variant="sidebar"
+              onOpenCreateModal={() => setIsCreateProjectModalOpen(true)}
+              onProjectSelected={() => setMobileMenuOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Create Project Button (Above Dashboard in Sidebar) */}
+        {canCreateProject && (
+          <div className="mx-3 mb-3">
+            {!sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCreateProjectModalOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs shadow-indigo-600/20 transition cursor-pointer group"
+                title="Create New Project"
+              >
+                <IconPlus className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                <span>Create Project</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsCreateProjectModalOpen(true)}
+                className="w-9 h-9 mx-auto flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+                title="Create New Project"
+              >
+                <IconPlus className="w-4 h-4" />
+              </button>
+            )}
           </div>
         )}
 
@@ -178,35 +210,38 @@ export default function AppLayout({ children }) {
           </div>
         )}
 
-        {/* User Card at Bottom */}
-        <div className="p-3 border-t border-slate-100 bg-white">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shadow-xs shrink-0">
-                {initials}
+        {/* User Profile & Logout Footer */}
+        <div className="p-3 border-t border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-2">
+          <Link
+            to="/profile"
+            className="flex items-center gap-2.5 min-w-0 hover:opacity-85 transition group"
+            title="View Profile"
+          >
+            <UserAvatar
+              user={user}
+              className="w-9 h-9 rounded-xl text-xs font-bold shadow-xs shrink-0 object-cover"
+            />
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate leading-tight group-hover:text-indigo-600 transition-colors">
+                  {user?.name || 'Workspace User'}
+                </p>
+                <span
+                  className={`inline-block text-[10px] font-bold px-1.5 py-0.5 mt-0.5 rounded border ${roleInfo.color}`}
+                >
+                  {roleInfo.label}
+                </span>
               </div>
-              {!sidebarCollapsed && (
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate leading-tight">
-                    {user?.name || 'Workspace User'}
-                  </p>
-                  <span
-                    className={`inline-block text-[10px] font-bold px-1.5 py-0.2 mt-0.5 rounded border ${roleInfo.color}`}
-                  >
-                    {roleInfo.label}
-                  </span>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sign out of SBTS"
-              className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer shrink-0"
-            >
-              <IconLogout className="w-4 h-4" />
-            </button>
-          </div>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign out of SBTS"
+            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer shrink-0"
+          >
+            <IconLogout className="w-4 h-4" />
+          </button>
         </div>
       </aside>
 
@@ -214,8 +249,8 @@ export default function AppLayout({ children }) {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Workspace Header Bar */}
         <header className="h-16 bg-white border-b border-slate-200/90 px-4 md:px-6 flex items-center justify-between gap-4 z-30 shrink-0">
-          {/* Left: Mobile hamburger & Project Switcher & Search */}
-          <div className="flex items-center gap-3 flex-1 max-w-xl">
+          {/* Left: Mobile hamburger */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -223,35 +258,24 @@ export default function AppLayout({ children }) {
             >
               <IconMenu className="w-5 h-5" />
             </button>
-
-            {/* Global Search Input */}
-            <div className="relative w-full hidden md:block">
-              <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search issues, sprints, or members... (⌘K)"
-                className="w-full pl-9 pr-12 py-1.5 text-xs bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200/80 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 transition"
-              />
-              <span className="absolute right-2.5 top-2 text-[10px] font-mono bg-white border border-slate-200 px-1 rounded text-slate-400 pointer-events-none">
-                ⌘K
-              </span>
-            </div>
           </div>
 
           {/* Right: Quick actions & notification */}
           <div className="flex items-center gap-2.5">
-            {role === 'PROJECT_MANAGER' && (
-              <Link
-                to="/team"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl shadow-xs shadow-purple-600/20 transition cursor-pointer"
-              >
-                <IconTeam className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Manage Team</span>
-              </Link>
-            )}
-
             {/* Real-time Notification Dropdown */}
             <NotificationDropdown />
+
+            {/* User Profile Avatar Link */}
+            <Link
+              to="/profile"
+              title={`${user?.name || 'User'} - My Profile`}
+              className="flex items-center gap-2 pl-2 border-l border-slate-200 hover:opacity-85 transition shrink-0"
+            >
+              <UserAvatar
+                user={user}
+                className="w-8 h-8 rounded-xl text-xs font-bold ring-2 ring-indigo-50 shadow-2xs"
+              />
+            </Link>
           </div>
         </header>
 
@@ -260,6 +284,12 @@ export default function AppLayout({ children }) {
           {children || <Outlet />}
         </main>
       </div>
+
+      {/* Global Create Project Modal */}
+      <CreateProjectModal
+        isOpen={isCreateProjectModalOpen}
+        onClose={() => setIsCreateProjectModalOpen(false)}
+      />
     </div>
   );
 }
