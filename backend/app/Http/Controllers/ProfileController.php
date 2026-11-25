@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -76,7 +77,7 @@ class ProfileController extends Controller
     /**
      * Upload and update user avatar image.
      */
-    public function uploadAvatar(Request $request): JsonResponse
+    public function uploadAvatar(Request $request, CloudinaryService $storage): JsonResponse
     {
         $request->validate([
             'avatar' => ['required', 'file', 'max:10240', 'mimes:jpeg,png,jpg,webp,gif,svg,jfif,pjpeg'],
@@ -88,9 +89,9 @@ class ProfileController extends Controller
         // Delete old avatar if stored locally
         $this->deleteLocalAvatar($user->avatar_url);
 
-        // Store new avatar in public avatars directory
-        $path = $file->store('avatars', 'public');
-        $avatarUrl = '/storage/' . ltrim($path, '/');
+        // Upload via Cloudinary when configured, otherwise store in local public storage
+        $stored = $storage->upload($file, 'avatars');
+        $avatarUrl = $stored['path'];
 
         $user->avatar_url = $avatarUrl;
         $user->save();

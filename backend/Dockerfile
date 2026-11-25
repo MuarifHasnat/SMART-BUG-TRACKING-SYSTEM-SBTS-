@@ -29,12 +29,16 @@ COPY --from=builder /app /var/www/html
 
 # Setup storage and cache permissions
 RUN mkdir -p \
+    storage/app/public/avatars \
+    storage/app/public/issue-attachments \
     storage/framework/cache \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
     bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+    && rm -rf public/storage \
+    && php artisan storage:link \
+    && chmod -R 775 storage bootstrap/cache public/storage
 
 EXPOSE 8000
 
