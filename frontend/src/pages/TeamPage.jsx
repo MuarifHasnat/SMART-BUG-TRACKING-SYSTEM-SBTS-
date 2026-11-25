@@ -326,9 +326,9 @@ export default function TeamPage() {
   const isAdmin = role === 'ADMIN';
   const canManageTeam = isAdmin || role === 'PROJECT_MANAGER';
 
-  // Load project members and available workspace users (Admin & Manager only)
+  // Load project members and available workspace users
   const loadProjectTeam = useCallback(async (isBackground = false) => {
-    if (!canManageTeam || !activeProjectId) {
+    if (isTester || !activeProjectId) {
       setLoading(false);
       return;
     }
@@ -348,10 +348,10 @@ export default function TeamPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeProjectId, canManageTeam]);
+  }, [activeProjectId, isTester]);
 
   useEffect(() => {
-    if (!canManageTeam || !activeProjectId) {
+    if (isTester || !activeProjectId) {
       setLoading(false);
       return;
     }
@@ -364,7 +364,7 @@ export default function TeamPage() {
     } else {
       loadProjectTeam(false);
     }
-  }, [activeProjectId, canManageTeam, loadProjectTeam]);
+  }, [activeProjectId, isTester, loadProjectTeam]);
 
   // Click-to-add developer to project
   const handleAssignDeveloper = async (dev) => {
